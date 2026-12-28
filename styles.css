@@ -4949,3 +4949,124 @@ body.dark-mode #supplierMapModal .map-search-container input {
 body.dark-mode #supplierMapModal .map-modal-footer {
     border-top-color: #334155;
 }
+
+@media (max-width: 760px) {
+    .modal-backdrop {
+        grid-template-columns: minmax(0, 1fr);
+        overflow-y: auto;
+        padding: 12px;
+    }
+
+    .detail-modal {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        max-height: calc(100vh - 24px);
+        overflow-y: auto;
+        padding: 20px 16px;
+        border-radius: 16px;
+    }
+
+    .modal-product-icon {
+        font-size: 32px;
+        margin-bottom: 8px;
+    }
+
+    .detail-modal h2 {
+        font-size: 20px;
+        margin: 6px 0;
+    }
+
+    .detail-modal #modalDesc {
+        margin: 8px 0;
+        line-height: 1.45;
+    }
+
+    .detail-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        margin: 14px 0;
+    }
+
+    .detail-grid div {
+        min-width: 0;
+        gap: 3px;
+        padding: 9px;
+    }
+
+    .detail-grid b {
+        overflow-wrap: anywhere;
+        font-size: 11px;
+    }
+
+    .modal-total {
+        flex-wrap: wrap;
+        gap: 6px 10px;
+        padding: 12px 0;
+    }
+
+    .modal-total span {
+        flex: 1 1 140px;
+        min-width: 0;
+    }
+
+    .modal-total b {
+        margin-left: auto;
+        font-size: 16px;
+    }
+
+    .detail-modal .reviews-section h3 {
+        margin: 12px 0 8px;
+        font-size: 16px;
+    }
+
+    .detail-modal .no-reviews {
+        padding: 10px 6px;
+    }
+
+    .detail-modal .no-reviews p {
+        margin: 0;
+        font-size: 12px;
+    }
+
+    .detail-modal .form-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        margin-top: 12px;
+    }
+
+    .detail-modal .form-actions .outline-button,
+    .detail-modal .form-actions .primary-button {
+        width: 100%;
+        min-width: 0;
+        padding: 10px 8px;
+        font-size: 11px;
+        white-space: normal;
+    }
+
+    .detail-modal .form-actions .primary-button {
+        grid-column: 1 / -1;
+    }
+
+    .detail-modal .disclaimer {
+        margin: 12px 0 0;
+        font-size: 11px;
+        line-height: 1.45;
+    }
+
+    .detail-modal .modal-close {
+        top: 10px;
+        right: 10px;
+        width: 30px;
+        height: 30px;
+    }
+}
+
+@supports (height: 100dvh) {
+    @media (max-width: 760px) {
+        .detail-modal {
+            max-height: calc(100dvh - 24px);
+        }
+    }
+}

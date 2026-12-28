@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#087a45">
+    <title>SupplyLink - Rekomendasi Supplier UMKM</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-shell">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="brand">
+                <div class="brand-mark">📦</div>
+                <span>Supply<span>Link</span></span>
+                <button class="close-menu" onclick="toggleMobileMenu()">✕</button>
+            </div>
+            <nav class="side-nav" id="sideNav">
+                <button class="nav-item active" data-page="home">
+                    <span>🏠</span><span>Beranda</span>
+                </button>
+                <button class="nav-item" data-page="catalog">
+                    <span>📋</span><span>Katalog</span>
+                </button>
+                <button class="nav-item" data-page="recommendations">
+                    <span>🏆</span><span>Rekomendasi Supplier</span>
+                </button>
+                <button class="nav-item" data-page="orders">
+                    <span>📦</span><span>Pesanan</span>
+                </button>
+                <button class="nav-item" data-page="chat">
+                    <span>💬</span><span>Pesan</span>
+                </button>
+                <button class="nav-item" data-page="profile">
+                    <span>👤</span><span>Profil</span>
+                </button>
+                <button class="nav-item" data-page="supplier">
+                    <span>🏪</span><span>Supplier</span>
+                </button>
+            </nav>
+            <div class="supplier-promo">
+                <div class="promo-illustration">🏪 🚚</div>
+                <strong>Bergabung sebagai Supplier!</strong>
+                <p>Tampilkan produk Anda kepada lebih banyak pelanggan UMKM.</p>
+                <button onclick="navigateTo('supplier')">
+                    Daftar Sekarang →
+                </button>
+            </div>
+            <button class="help-card" onclick="showToast('Hubungi: support@supplylink.id (kontak contoh)')">
+                <span>❓</span><span><b>Butuh Bantuan?</b><small>Hubungi kami</small></span><span>→</span>
+            </button>
+            <div class="sidebar-foot">SupplyLink Prototype · 2026</div>
+        </aside>
+
+        <button class="mobile-backdrop" id="mobileBackdrop" onclick="toggleMobileMenu()"></button>
+
+        <!-- Main Area -->
+        <main class="main-area">
+            <header class="topbar">
+                <button class="mobile-menu" onclick="toggleMobileMenu()">☰</button>
+                <div class="global-search">
+                    <span>🔍</span>
+                    <input type="text" id="globalSearch" placeholder="Cari bahan baku atau kemasan...">
+                </div>
+                <label class="location-select">
+                    <span>📍</span>
+                    <input type="text" id="locationInput" value="Bandar Lampung" placeholder="Lokasi">
+                    <button class="map-picker-btn" onclick="openMapPicker()" title="Pilih di peta">🗺️</button>
+                    <span>▼</span>
+                </label>
+                <div class="notification-container">
+                    <button class="notification-bell" onclick="toggleNotifications()">
+                        💬
+                        <span class="notification-badge" id="notificationBadge" style="display:none">0</span>
+                    </button>
+                    <div class="notification-dropdown" id="notificationDropdown" style="display:none">
+                        <div class="notification-header">
+                            <h3>Notifikasi</h3>
+                            <button class="clear-all-btn" onclick="clearAllNotifications()">Tandai semua dibaca</button>
+                        </div>
+                        <div class="notification-list" id="notificationList"></div>
+                    </div>
+                </div>
+                <button class="dark-mode-btn" onclick="toggleDarkMode()" title="Toggle Dark Mode">
+                    🌙
+                </button>
+                <button class="avatar" onclick="navigateTo('profile')">V</button>
+            </header>
+
+            <section class="content">
+                <!-- Page: Home -->
+                <div class="page" id="page-home">
+                    <div class="welcome-panel">
+                        <div>
+                            <span class="eyebrow">SELAMAT DATANG DI SUPPLYLINK</span>
+                            <h2>Pengadaan bahan usaha jadi lebih mudah.</h2>
+                            <p>Cari bahan baku dan kemasan, lalu temukan supplier yang sesuai dengan kebutuhan dan lokasi usaha Anda.</p>
+                            <button class="primary-button" onclick="navigateTo('recommendations')">Lihat rekomendasi supplier →</button>
+                        </div>
+                        <div class="welcome-art">📦 🌱</div>
+                    </div>
+                </div>
+
+                <!-- Page: Catalog -->
+                <div class="page" id="page-catalog" style="display:none">
+                    <section class="simple-panel">
+                        <h2>Katalog Produk</h2>
+                        <p>Pilih kategori produk atau gunakan kolom pencarian di bagian atas.</p>
+                        <div class="catalog-grid" id="catalogGrid"></div>
+                    </section>
+                </div>
+
+                <!-- Page: Recommendations -->
+                <div class="page" id="page-recommendations" style="display:none">
+                    <section class="recommend-banner">
+                        <div class="trophy">🏆</div>
+                        <div class="banner-copy">
+                            <h2>Supplier rekomendasi untuk Anda!</h2>
+                            <p>Diurutkan berdasarkan kombinasi estimasi total biaya dan jarak dari lokasi Anda.</p>
+                        </div>
+                        <div class="criteria">
+                            <div><span>📍</span><span><small>Lokasi Anda</small><b id="bannerLocation">Bandar Lampung</b></span></div>
+                            <div><span>📉</span><span><small>Kriteria utama</small><b>Harga + Jarak</b></span></div>
+                        </div>
+                    </section>
+
+                    <div class="toolbar">
+                        <div class="toolbar-title"><h2>Hasil rekomendasi</h2><span id="supplierCount">0 supplier tersedia</span></div>
+                        <div class="filters">
+                            <label class="quantity-control">Jumlah
+                                <input type="number" id="quantityInput" min="1" value="100">
+                            </label>
+                            <label class="category-control">
+                                <span>⚙️</span>
+                                <select id="categorySelect">
+                                    <option>Semua</option>
+                                    <option>Bahan Baku</option>
+                                    <option>Kemasan</option>
+                                </select>
+                            </label>
+                            <label class="sort-control">
+                                <span>🔄</span>
+                                <select id="sortSelect">
+                                    <option value="recommendation">Rekomendasi</option>
+                                    <option value="price-asc">Harga: Rendah ke Tinggi</option>
+                                    <option value="price-desc">Harga: Tinggi ke Rendah</option>
+                                    <option value="rating">Rating Tertinggi</option>
+                                    <option value="distance">Jarak Terdekat</option>
+                                    <option value="total">Total Termurah</option>
+                                </select>
+                            </label>
+                            <button class="filter-toggle-btn" onclick="toggleFilterPanel()" title="Filter Lanjutan">
+                                🔍 Filter
+                            </button>
+                            <button class="export-btn" onclick="exportToCSV()" title="Export ke CSV">
+                                📥 Export
+                            </button>
+                            <button class="compare-toggle-btn" id="compareToggleBtn" onclick="openCompareModal()" title="Bandingkan Supplier" style="display:none">
+                                ⚖️ Bandingkan (<span id="compareCount">0</span>)
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Advanced Filter Panel -->
+                    <div class="filter-panel" id="filterPanel" style="display:none">
+                        <div class="filter-group">
+                            <label>Rentang Harga</label>
+                            <div class="filter-inputs">
+                                <input type="number" id="minPrice" placeholder="Min" min="0">
+                                <span>-</span>
+                                <input type="number" id="maxPrice" placeholder="Max" min="0">
+                            </div>
+                        </div>
+                        <div class="filter-group">
+                            <label>Rating Minimum</label>
+                            <select id="minRating">
+                                <option value="0">Semua</option>
+                                <option value="4.0">4.0+</option>
+                                <option value="4.5">4.5+</option>
+                                <option value="4.8">4.8+</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>Jarak Maksimum (km)</label>
+                            <input type="number" id="maxDistance" placeholder="Max" min="0">
+                        </div>
+                        <div class="filter-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="verifiedOnly">
+                                Hanya supplier terverifikasi
+                            </label>
+                        </div>
+                        <div class="filter-actions">
+                            <button class="primary-button" onclick="applyAdvancedFilters()">Terapkan Filter</button>
+                            <button class="outline-button" onclick="resetFilters()">Reset</button>
+                        </div>
+                    </div>
+
+                    <div class="supplier-list" id="supplierList"></div>
+
+                    <div class="tip-box">
+                        <div class="tip-icon">💡</div>
+                        <div><b>Tips untuk Anda</b><p>Perhatikan total biaya barang dan ongkir, jarak supplier, MOQ, serta estimasi pengiriman sebelum memilih.</p></div>
+                    </div>
+                    <p class="disclaimer">* Data supplier, harga, jarak, ongkir, ulasan, dan estimasi pengiriman pada prototipe ini merupakan data simulasi, bukan penawaran nyata.</p>
+                </div>
+
+                <!-- Page: Orders -->
+                <div class="page" id="page-orders" style="display:none">
+                    <section class="simple-panel">
+                        <h2>Daftar Pesanan</h2>
+                        <div class="empty-state">
+                            <span style="font-size:34px">📦</span>
+                            <h3>Belum ada pesanan</h3>
+                            <p>Fitur pemesanan akan diaktifkan pada pengembangan berikutnya.</p>
+                            <button class="primary-button" onclick="navigateTo('recommendations')">Cari supplier</button>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Page: Chat -->
+                <div class="page" id="page-chat" style="display:none">
+                    <div class="chat-container">
+                        <div class="chat-list" id="chatList">
+                            <div class="chat-list-header">
+                                <h2>Pesan</h2>
+                                <button class="new-chat-btn" title="Chat baru">+</button>
+                            </div>
+                            <div class="chat-search">
+                                <span>🔍</span>
+                                <input type="text" id="chatSearch" placeholder="Cari percakapan...">
+                            </div>
+                            <div class="chat-conversations" id="chatConversations"></div>
+                        </div>
+                        <div class="chat-window-wrapper">
+                            <div class="chat-window" id="chatWindow">
+                                <div class="chat-window-empty">
+                                    <div class="empty-chat-icon">💬</div>
+                                    <h3>Pilih percakapan</h3>
+                                    <p>Pilih supplier dari daftar untuk memulai chat</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Page: Profile -->
+                <div class="page" id="page-profile" style="display:none">
+                    <section class="simple-panel profile-panel">
+                        <h2>Profil Pengguna</h2>
+                        <div class="profile-avatar">V</div>
+                        <h3>Viola / Nama UMKM</h3>
+                        <p>Pengaturan profil dan alamat usaha akan tersedia pada versi selanjutnya.</p>
+                        <label>Lokasi usaha
+                            <input type="text" id="profileLocation" value="Bandar Lampung">
+                        </label>
+                        <button class="primary-button" onclick="saveLocation()">Simpan lokasi</button>
+                    </section>
+                </div>
+
+                <!-- Page: Supplier Registration -->
+                <div class="page" id="page-supplier" style="display:none">
+                    <section class="simple-panel supplier-registration">
+                        <h2>Bergabung sebagai Supplier</h2>
+                        <p>Tampilkan produk Anda kepada lebih banyak pelanggan UMKM di SupplyLink.</p>
+                        
+                        <form id="supplierForm" onsubmit="submitSupplierRegistration(event)">
+                            <div class="form-group">
+                                <label for="supplierName">Nama Perusahaan/Usaha *</label>
+                                <input type="text" id="supplierName" required placeholder="Contoh: PT Sari Rasa Bahari">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="supplierType">Tipe Supplier *</label>
+                                <select id="supplierType" required>
+                                    <option value="">Pilih tipe supplier</option>
+                                    <option value="Supplier Bahan Baku Makanan">Supplier Bahan Baku Makanan</option>
+                                    <option value="Supplier Kemasan & Bahan Baku">Supplier Kemasan & Bahan Baku</option>
+                                    <option value="Distributor Kemasan">Distributor Kemasan</option>
+                                    <option value="Grosir Bahan Makanan">Grosir Bahan Makanan</option>
+                                    <option value="Lainnya">Lainnya</option>
+                                </select>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="supplierProduct">Produk Utama *</label>
+                                <input type="text" id="supplierProduct" required placeholder="Contoh: Tepung Terigu Premium">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="supplierCategory">Kategori Produk *</label>
+                                <select id="supplierCategory" required>
+                                    <option value="">Pilih kategori</option>
+                                    <option value="Bahan Baku">Bahan Baku</option>
+                                    <option value="Kemasan">Kemasan</option>
+                                    <option value="Peralatan">Peralatan</option>
+                                    <option value="Lainnya">Lainnya</option>
+                                </select>
+                            </div>
+                            
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="supplierPrice">Harga per Unit (Rp) *</label>
+                                    <input type="number" id="supplierPrice" required min="0" placeholder="Contoh: 11000">
+                                </div>
+                                <div class="form-group">
+                                    <label for="supplierUnit">Satuan *</label>
+                                    <select id="supplierUnit" required>
+                                        <option value="kg">kg</option>
+                                        <option value="pack">pack</option>
+                                        <option value="pcs">pcs</option>
+                                        <option value="liter">liter</option>
+                                        <option value="gram">gram</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="supplierMoq">MOQ Minimum *</label>
+                                    <input type="number" id="supplierMoq" required min="1" placeholder="Contoh: 50">
+                                </div>
+                                <div class="form-group">
+                                    <label for="supplierShipping">Ongkos Kirim (Rp)</label>
+                                    <input type="number" id="supplierShipping" min="0" placeholder="Contoh: 50000">
+                                </div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="supplierDescription">Deskripsi Produk</label>
+                                <textarea id="supplierDescription" rows="3" placeholder="Jelaskan produk Anda..."></textarea>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="supplierLocation">Lokasi Usaha *</label>
+                                <div class="location-input-group">
+                                    <input type="text" id="supplierLocation" required placeholder="Alamat atau kota">
+                                    <button type="button" class="map-picker-btn" onclick="openSupplierMapPicker()" title="Pilih di peta">🗺️</button>
+                                </div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="supplierPhone">Nomor Telepon *</label>
+                                <input type="tel" id="supplierPhone" required placeholder="Contoh: 08123456789">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="supplierEmail">Email *</label>
+                                <input type="email" id="supplierEmail" required placeholder="Contoh: supplier@example.com">
+                            </div>
+                            
+                            <div class="form-actions">
+                                <button type="submit" class="primary-button">Daftar sebagai Supplier →</button>
+                            </div>
+                            
+                            <p class="disclaimer">Dengan mendaftar, Anda setuju dengan syarat dan ketentuan SupplyLink.</p>
+                        </form>
+                    </section>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modal Detail Supplier -->
+    <div class="modal-backdrop" id="modalBackdrop" style="display:none" onclick="closeModal()">
+        <section class="detail-modal" onclick="event.stopPropagation()">
+            <button class="modal-close" onclick="closeModal()">✕</button>
+            <div class="modal-product-icon" id="modalIcon"></div>
+            <span class="eyebrow">DETAIL SUPPLIER</span>
+            <h2 id="modalName"></h2>
+            <p id="modalDesc"></p>
+            <div class="detail-grid">
+                <div><small>Produk</small><b id="modalProduct"></b></div>
+                <div><small>Harga satuan</small><b id="modalPrice"></b></div>
+                <div><small>Jarak</small><b id="modalDistance"></b></div>
+                <div><small>MOQ minimum</small><b id="modalMoq"></b></div>
+                <div><small>Ongkos kirim</small><b id="modalShipping"></b></div>
+                <div><small>Pengiriman</small><b id="modalDelivery"></b></div>
+            </div>
+            <div class="modal-total">
+                <span id="modalTotalLabel"></span>
+                <b id="modalTotal"></b>
+            </div>
+            <div class="reviews-section"></div>
+            <div class="form-actions">
+                <button class="secondary-button" onclick="viewSupplierOnMap()">🗺️ Lihat di Peta</button>
+                <button class="primary-button" onclick="submitRFQ()">Ajukan permintaan penawaran →</button>
+            </div>
+            <p class="disclaimer">Tombol ini hanya simulasi. Belum mengirim transaksi atau menghubungi supplier sungguhan.</p>
+        </section>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast" style="display:none"></div>
+
+    <!-- Map Picker Modal -->
+    <div class="map-modal-backdrop" id="mapModalBackdrop" style="display:none" onclick="closeMapPicker()">
+        <div class="map-modal" onclick="event.stopPropagation()">
+            <div class="map-modal-header">
+                <h3>Pilih Lokasi</h3>
+                <button class="modal-close" onclick="closeMapPicker()">✕</button>
+            </div>
+            <div class="map-search-container">
+                <input type="text" id="mapSearchInput" placeholder="Cari alamat atau klik di peta...">
+                <button onclick="searchLocation()">🔍</button>
+            </div>
+            <div id="mapContainer" style="height: 400px; width: 100%; position: relative;">
+                <div id="mapLoading" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(255,255,255,0.9); padding: 20px; border-radius: 8px; text-align: center; z-index: 1000;">
+                    <div style="font-size: 24px; margin-bottom: 10px;">🗺️</div>
+                    <div>Memuat peta...</div>
+                </div>
+            </div>
+            <div class="map-modal-footer">
+                <button class="secondary-button" onclick="getCurrentLocation()">📍 Lokasi Saya</button>
+                <button class="primary-button" onclick="confirmLocation()">✓ Konfirmasi Lokasi</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Containers -->
+    <div id="profileModal" style="display:none"></div>
+    <div id="reviewModal" style="display:none"></div>
+    <div id="compareModal" style="display:none"></div>
+    <div id="settingsModal" style="display:none"></div>
+
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

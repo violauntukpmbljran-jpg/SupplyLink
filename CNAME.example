@@ -1,0 +1,17 @@
+# Custom domain untuk GitHub Pages
+# Ganti dengan domain Anda jika memiliki
+# Contoh: supplylink.com atau www.supplylink.com
+#
+# Untuk menggunakan custom domain:
+# 1. Beli domain di registrar (Namecheap, GoDaddy, dll)
+# 2. Tambahkan file ini dengan domain Anda
+# 3. Konfigurasi DNS di registrar:
+#    - A record: @ → 185.199.108.153
+#    - A record: @ → 185.199.109.153
+#    - A record: @ → 185.199.110.153
+#    - A record: @ → 185.199.111.153
+#    - CNAME record: www → username.github.io
+# 4. Di GitHub: Settings → Pages → Custom domain
+#
+# Tanpa custom domain, website akan tersedia di:
+# https://username.github.io/SupplyLink/

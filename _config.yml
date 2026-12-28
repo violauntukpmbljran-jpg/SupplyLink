@@ -1,0 +1,26 @@
+# GitHub Pages configuration
+# This file is optional for basic GitHub Pages deployment
+# Uncomment and modify if you need custom configuration
+
+# Base URL for the site (if deploying to a subdirectory)
+# baseurl: /SupplyLink
+
+# Site title and description
+title: SupplyLink - Marketplace B2B untuk UMKM
+description: Website marketplace B2B untuk membantu UMKM mencari bahan baku makanan dan kemasan
+
+# Theme (optional - using custom CSS instead)
+# theme: minima
+
+# Plugins (optional)
+# plugins:
+#   - jekyll-feed
+
+# Exclude files from processing
+exclude:
+  - src/
+  - package.json
+  - package-lock.json
+  - node_modules/
+  - .gitignore
+  - README.md

@@ -5,6 +5,10 @@
 
 Website marketplace B2B untuk membantu UMKM mencari bahan baku makanan dan kemasan dengan fitur rekomendasi supplier, chat real-time, dan notifikasi.
 
+## 👥 Akun, Chat, dan Foto Produk Bersama
+
+Frontend akun, chat, dan upload foto sudah disiapkan dengan Supabase. Jalankan [setup database](SUPABASE_SETUP.md) satu kali agar fitur online aktif. Produk supplier menunggu persetujuan admin sebelum ditampilkan.
+
 ## 🚀 Demo
 
 🌐 **Live Demo**: [https://yourusername.github.io/SupplyLink/](https://yourusername.github.io/SupplyLink/)

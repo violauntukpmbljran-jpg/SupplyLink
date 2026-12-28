@@ -44,204 +44,251 @@ const suppliers = [
 
 // Current User
 const currentUser = {
-    id: "current-user",
-    name: "Viola / Nama UMKM",
+    id: null,
+    email: "",
+    role: "buyer",
+    name: "Pengunjung",
     avatar: "👤",
     online: true
 };
 
-// Socket.io connection
-let socket = null;
-let isSocketConnected = false;
+let supabaseClient = null;
+let authMode = "sign-in";
+let activeMessageChannel = null;
 
-function initSocket() {
-    try {
-        // Connect to Socket.io server
-        socket = io('http://localhost:3000');
-        
-        socket.on('connect', () => {
-            console.log('✅ Connected to chat server');
-            isSocketConnected = true;
-            
-            // Join with user ID
-            socket.emit('join', currentUser.id);
-        });
-        
-        socket.on('disconnect', () => {
-            console.log('❌ Disconnected from chat server');
-            isSocketConnected = false;
-        });
-        
-        socket.on('connect_error', (error) => {
-            console.error('Socket connection error:', error);
-            isSocketConnected = false;
-        });
-        
-        // Handle incoming messages
-        socket.on('receive_message', (data) => {
-            handleIncomingMessage(data);
-        });
-        
-        // Handle message sent confirmation
-        socket.on('message_sent', (data) => {
-            console.log('Message sent successfully:', data);
-        });
-        
-        // Handle typing indicator
-        socket.on('user_typing', (data) => {
-            handleTypingIndicator(data);
-        });
-        
-        // Handle user online/offline
-        socket.on('user_online', (data) => {
-            updateUserOnlineStatus(data.userId, true);
-        });
-        
-        socket.on('user_offline', (data) => {
-            updateUserOnlineStatus(data.userId, false);
-        });
-        
-        // Handle online users list
-        socket.on('online_users', (data) => {
-            console.log('Online users:', data.users);
-        });
-        
-        // Handle errors
-        socket.on('error', (data) => {
-            console.error('Socket error:', data);
-            showToast(data.message || 'Terjadi kesalahan', 'error');
-        });
-        
-    } catch (error) {
-        console.error('Error initializing socket:', error);
+function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[character]);
+}
+
+function inlineId(value) {
+    return typeof value === "number" ? String(value) : `'${String(value).replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`;
+}
+
+function supabaseConfigured() {
+    const config = window.SUPABASE_CONFIG;
+    const key = config?.publishableKey;
+    return Boolean(
+        window.supabase?.createClient &&
+        config?.url?.startsWith("https://") &&
+        (key?.startsWith("sb_publishable_") || key?.startsWith("eyJ"))
+    );
+}
+
+async function initSupabase() {
+    if (!supabaseConfigured()) {
+        console.error("Supabase config or client library is missing.");
+        return;
+    }
+
+    supabaseClient = window.supabase.createClient(
+        window.SUPABASE_CONFIG.url,
+        window.SUPABASE_CONFIG.publishableKey
+    );
+
+    const { data: { session }, error } = await supabaseClient.auth.getSession();
+    if (error) throw error;
+    await applyAuthSession(session);
+    supabaseClient.auth.onAuthStateChange((_event, nextSession) => {
+        window.setTimeout(() => {
+            applyAuthSession(nextSession).catch(error => {
+                console.error("Unable to apply Supabase auth state:", error);
+            });
+        }, 0);
+    });
+
+    await loadApprovedProducts();
+}
+
+async function applyAuthSession(session) {
+    currentUser.id = session?.user?.id || null;
+    currentUser.email = session?.user?.email || "";
+    currentUser.role = session?.user?.app_metadata?.role || session?.user?.user_metadata?.role || "buyer";
+
+    if (session?.user) {
+        const { data: profile, error } = await supabaseClient
+            .from("profiles")
+            .select("display_name,business_name,role")
+            .eq("id", session.user.id)
+            .maybeSingle();
+        if (error) throw error;
+
+        currentUser.role = profile?.role || currentUser.role;
+        currentUser.name = profile?.display_name || session.user.email;
+        state.userProfile.name = currentUser.name;
+        state.userProfile.businessName = profile?.business_name || "";
+        state.userProfile.email = session.user.email || "";
+        if (state.activePage === "chat") await loadSupabaseConversations();
+    } else {
+        currentUser.name = "Pengunjung";
+        state.conversations = [];
+        state.activeConversation = null;
+        if (activeMessageChannel) {
+            await supabaseClient.removeChannel(activeMessageChannel);
+            activeMessageChannel = null;
+        }
+    }
+
+    updateAuthUI();
+}
+
+function updateAuthUI() {
+    const button = document.getElementById("authButton");
+    const avatar = document.querySelector(".topbar .avatar");
+    if (button) {
+        button.textContent = currentUser.id
+            ? `Keluar (${currentUser.email || "akun"})`
+            : "Masuk / Daftar";
+        button.onclick = currentUser.id ? signOutUser : openAuthModal;
+        button.setAttribute("aria-label", currentUser.id ? "Keluar dari akun" : "Masuk atau daftar");
+    }
+    if (avatar) {
+        avatar.textContent = currentUser.id
+            ? (currentUser.name || "U").trim().charAt(0).toUpperCase()
+            : "V";
     }
 }
 
-function handleIncomingMessage(data) {
+async function loadApprovedProducts() {
+    if (!supabaseClient) return;
+    const { data, error } = await supabaseClient
+        .from("products")
+        .select("id,supplier_id,name,category,price,unit,minimum_order,shipping_cost,description,location,image_path,profiles!products_supplier_id_fkey(display_name,business_name,supplier_verified)")
+        .eq("status", "approved")
+        .order("created_at", { ascending: false });
+    if (error) throw error;
+
+    const liveSuppliers = await Promise.all((data || []).map(async product => {
+        const { data: image, error: imageError } = await supabaseClient.storage
+            .from("supplylink-product-images")
+            .createSignedUrl(product.image_path, 3600);
+        if (imageError) {
+            console.error("Could not create product image URL:", imageError);
+        }
+        const profile = product.profiles || {};
+        return {
+            id: product.id,
+            supplierId: product.supplier_id,
+            isMarketplaceListing: true,
+            name: profile.business_name || profile.display_name || "Supplier SupplyLink",
+            type: "Supplier SupplyLink",
+            rating: 0,
+            reviews: 0,
+            distance: 0,
+            verified: Boolean(profile.supplier_verified),
+            delivery: "Hubungi supplier",
+            product: product.name,
+            category: product.category,
+            unit: product.unit,
+            price: Number(product.price),
+            moq: Number(product.minimum_order),
+            shipping: Number(product.shipping_cost),
+            image: "📦",
+            imageUrl: image?.signedUrl || "",
+            description: product.description,
+            location: product.location
+        };
+    }));
+
+    suppliers.splice(0, suppliers.length, ...liveSuppliers);
+    if (state.activePage === "recommendations") renderSuppliers();
+    if (state.activePage === "catalog") renderCatalog();
+}
+
+function openAuthModal(mode = "sign-in") {
+    if (!supabaseConfigured()) {
+        showToast("Koneksi Supabase belum tersedia. Muat ulang halaman atau periksa konfigurasi.", "error");
+        return;
+    }
+    if (currentUser.id) {
+        signOutUser();
+        return;
+    }
+    authMode = mode;
+    const modal = document.getElementById("authModal");
+    const isSignUp = authMode === "sign-up";
+    document.getElementById("authTitle").textContent = isSignUp ? "Buat akun SupplyLink" : "Masuk ke SupplyLink";
+    document.getElementById("authDescription").textContent = isSignUp
+        ? "Daftar sebagai pembeli atau supplier untuk mulai menggunakan SupplyLink."
+        : "Gunakan akun Anda untuk menghubungi supplier dan mengelola produk.";
+    document.getElementById("authSubmit").textContent = isSignUp ? "Daftar" : "Masuk";
+    document.getElementById("authSwitch").textContent = isSignUp
+        ? "Sudah punya akun? Masuk"
+        : "Belum punya akun? Daftar";
+    document.getElementById("authNameGroup").hidden = !isSignUp;
+    document.getElementById("authBusinessGroup").hidden = !isSignUp;
+    document.getElementById("authRoleGroup").hidden = !isSignUp;
+    document.getElementById("authPassword").autocomplete = isSignUp ? "new-password" : "current-password";
+    modal.style.display = "grid";
+    document.getElementById("authEmail").focus();
+}
+
+function closeAuthModal() {
+    document.getElementById("authModal").style.display = "none";
+}
+
+function toggleAuthMode() {
+    openAuthModal(authMode === "sign-in" ? "sign-up" : "sign-in");
+}
+
+async function submitAuthForm(event) {
+    event.preventDefault();
+    if (!supabaseClient) {
+        showToast("Koneksi Supabase belum tersedia.", "error");
+        return;
+    }
+
+    const email = document.getElementById("authEmail").value.trim();
+    const password = document.getElementById("authPassword").value;
+    const submitButton = document.getElementById("authSubmit");
+    submitButton.disabled = true;
     try {
-        const { conversationId, senderId, content, timestamp, messageType = 'text' } = data;
-        
-        // Find conversation
-        const conversation = state.conversations.find(c => c.id === conversationId);
-        if (!conversation) {
-            console.log('Conversation not found:', conversationId);
-            return;
-        }
-        
-        // Create message object
-        const newMessage = {
-            id: `msg-${Date.now()}`,
-            senderId: senderId,
-            content: content,
-            timestamp: new Date(timestamp),
-            type: messageType,
-            status: 'delivered'
-        };
-        
-        // Add to conversation
-        if (!conversation.messages) {
-            conversation.messages = [];
-        }
-        conversation.messages.push(newMessage);
-        conversation.lastMessage = {
-            content: content,
-            timestamp: new Date(timestamp)
-        };
-        
-        // Update UI
-        if (conversation.id === state.activeConversation?.id) {
-            updateMessages();
-            // Mark as read
-            if (socket && isSocketConnected) {
-                socket.emit('mark_read', { messageId: newMessage.id });
+        if (authMode === "sign-up") {
+            const displayName = document.getElementById("authName").value.trim();
+            const businessName = document.getElementById("authBusiness").value.trim();
+            const role = document.getElementById("authRole").value;
+            const { data, error } = await supabaseClient.auth.signUp({
+                email,
+                password,
+                options: { data: { display_name: displayName, business_name: businessName, role } }
+            });
+            if (error) throw error;
+            if (!data.session) {
+                showToast("Pendaftaran berhasil. Periksa email untuk verifikasi sebelum masuk.", "success");
+                closeAuthModal();
+            } else {
+                showToast("Akun berhasil dibuat.", "success");
+                closeAuthModal();
             }
         } else {
-            conversation.unreadCount = (conversation.unreadCount || 0) + 1;
-            updateConversationList();
-            
-            // Add notification
-            const otherUser = conversation.participants.find(p => p.id !== currentUser.id);
-            state.notifications.unshift({
-                id: `notif-${Date.now()}`,
-                type: "message",
-                title: `Pesan baru dari ${otherUser?.name || 'Unknown'}`,
-                message: content,
-                timestamp: new Date(),
-                read: false,
-                action: () => {
-                    selectConversation(conversation);
-                    navigateTo("chat");
-                }
-            });
-            updateNotificationBadge();
+            const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+            if (error) throw error;
+            showToast("Berhasil masuk.", "success");
+            closeAuthModal();
         }
-        
+        document.getElementById("authForm").reset();
     } catch (error) {
-        console.error('Error handling incoming message:', error);
+        console.error("Supabase authentication failed:", error);
+        showToast(error.message || "Autentikasi gagal.", "error");
+    } finally {
+        submitButton.disabled = false;
     }
 }
 
-function handleTypingIndicator(data) {
-    try {
-        const { userId, isTyping } = data;
-        
-        // Find conversation with this user
-        const conversation = state.conversations.find(c => 
-            c.participants.some(p => p.id === userId)
-        );
-        
-        if (conversation && conversation.id === state.activeConversation?.id) {
-            const typingIndicator = document.getElementById('typingIndicator');
-            if (typingIndicator) {
-                if (isTyping) {
-                    typingIndicator.style.display = 'block';
-                    typingIndicator.textContent = 'Sedang mengetik...';
-                } else {
-                    typingIndicator.style.display = 'none';
-                }
-            }
-        }
-        
-    } catch (error) {
-        console.error('Error handling typing indicator:', error);
+async function signOutUser() {
+    if (!supabaseClient) return;
+    const { error } = await supabaseClient.auth.signOut();
+    if (error) {
+        console.error("Supabase sign out failed:", error);
+        showToast(error.message || "Gagal keluar dari akun.", "error");
+        return;
     }
-}
-
-function updateUserOnlineStatus(userId, isOnline) {
-    try {
-        // Update conversation participants
-        state.conversations.forEach(conv => {
-            conv.participants.forEach(p => {
-                if (p.id === userId) {
-                    p.online = isOnline;
-                }
-            });
-        });
-        
-        // Update UI if on chat page
-        if (state.activePage === 'chat') {
-            renderChat();
-        }
-        
-    } catch (error) {
-        console.error('Error updating user online status:', error);
-    }
-}
-
-function sendTypingIndicator(isTyping) {
-    try {
-        if (!socket || !isSocketConnected || !state.activeConversation) return;
-        
-        const otherUser = state.activeConversation.participants.find(p => p.id !== currentUser.id);
-        if (otherUser) {
-            socket.emit('typing', {
-                receiverId: otherUser.id,
-                isTyping: isTyping
-            });
-        }
-    } catch (error) {
-        console.error('Error sending typing indicator:', error);
-    }
+    showToast("Anda sudah keluar.", "success");
 }
 
 // State
@@ -300,96 +347,12 @@ let state = {
 
 // Initialize conversations
 function initConversations() {
-    state.conversations = [
-        {
-            id: "conv-1",
-            participants: [
-                currentUser,
-                { id: "supplier-1", name: "PT Sari Rasa Bahari", avatar: "🌾", online: true }
-            ],
-            messages: [
-                {
-                    id: "msg-1",
-                    senderId: "supplier-1",
-                    content: "Halo! Terima kasih telah menghubungi kami. Ada yang bisa kami bantu?",
-                    timestamp: new Date(Date.now() - 3600000),
-                    type: "text",
-                    status: "read"
-                },
-                {
-                    id: "msg-2",
-                    senderId: "current-user",
-                    content: "Halo, saya ingin menanyakan ketersediaan tepung terigu premium untuk pesanan 200 kg.",
-                    timestamp: new Date(Date.now() - 3500000),
-                    type: "text",
-                    status: "read"
-                },
-                {
-                    id: "msg-3",
-                    senderId: "supplier-1",
-                    content: "Tepung terigu premium kami masih tersedia. Harga untuk 200 kg adalah Rp 2.200.000 (termasuk ongkir).",
-                    timestamp: new Date(Date.now() - 3400000),
-                    type: "text",
-                    status: "delivered"
-                }
-            ],
-            lastMessage: {
-                content: "Tepung terigu premium kami masih tersedia. Harga untuk 200 kg adalah Rp 2.200.000 (termasuk ongkir).",
-                timestamp: new Date(Date.now() - 3400000)
-            },
-            unreadCount: 0
-        },
-        {
-            id: "conv-2",
-            participants: [
-                currentUser,
-                { id: "supplier-2", name: "CV Makmur Jaya", avatar: "🥤", online: false }
-            ],
-            messages: [
-                {
-                    id: "msg-4",
-                    senderId: "current-user",
-                    content: "Apakah cup plastik 16 oz masih tersedia untuk order besar?",
-                    timestamp: new Date(Date.now() - 7200000),
-                    type: "text",
-                    status: "read"
-                },
-                {
-                    id: "msg-5",
-                    senderId: "supplier-2",
-                    content: "Ya, masih tersedia. MOQ kami 100 pack. Harga Rp 85.000 per pack.",
-                    timestamp: new Date(Date.now() - 7000000),
-                    type: "text",
-                    status: "read"
-                }
-            ],
-            lastMessage: {
-                content: "Ya, masih tersedia. MOQ kami 100 pack. Harga Rp 85.000 per pack.",
-                timestamp: new Date(Date.now() - 7000000)
-            },
-            unreadCount: 1
-        }
-    ];
+    state.conversations = [];
 }
 
 // Initialize notifications
 function initNotifications() {
     state.notifications = [
-        {
-            id: "notif-1",
-            type: "message",
-            title: "Pesan baru dari CV Makmur Jaya",
-            message: "Ya, masih tersedia. MOQ kami 100 pack. Harga Rp 85.000 per pack.",
-            timestamp: new Date(Date.now() - 7000000),
-            read: false,
-            action: () => {
-                const conv = state.conversations.find(c => c.id === "conv-2");
-                if (conv) {
-                    selectConversation(conv);
-                    navigateTo("chat");
-                }
-            }
-        },
         {
             id: "notif-2",
             type: "system",
@@ -1656,7 +1619,7 @@ function chatWithSupplier(supplierId) {
 }
 
 // Navigation
-function navigateTo(page) {
+async function navigateTo(page) {
     try {
         state.activePage = page;
         
@@ -1699,13 +1662,8 @@ function navigateTo(page) {
         if (page === "chat") renderChat();
         if (page === "profile") renderProfile();
         if (page === "orders") renderOrders();
-        if (page === "supplier") {
-            // Load suppliers from localStorage if exists
-            const savedSuppliers = localStorage.getItem('suppliers');
-            if (savedSuppliers) {
-                suppliers.length = 0;
-                suppliers.push(...JSON.parse(savedSuppliers));
-            }
+        if (page === "chat" && supabaseClient && currentUser.id) {
+            await loadSupabaseConversations();
         }
         
     } catch (error) {
@@ -1806,21 +1764,21 @@ function renderSuppliers() {
                 <article class="supplier-card ${globalIndex === 0 ? "top-recommendation" : ""}">
                     ${globalIndex === 0 ? '<div class="recommend-label"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z"/></svg> REKOMENDASI UTAMA</div>' : ''}
                     <div class="supplier-info">
-                        <div class="supplier-logo">${s.image}</div>
+                        <div class="supplier-logo">${s.imageUrl ? `<img src="${escapeHtml(s.imageUrl)}" alt="${escapeHtml(s.product)}">` : escapeHtml(s.image)}</div>
                         <div class="supplier-name">
-                            <h3>${s.name} ${s.verified ? '<span class="verified">✓</span>' : ''}</h3>
-                            <p>${s.type}</p>
+                            <h3>${escapeHtml(s.name)} ${s.verified ? '<span class="verified">✓</span>' : ''}</h3>
+                            <p>${escapeHtml(s.type)}</p>
                             <div class="meta supplier-rating"><span class="rating">⭐ ${s.rating} (${s.reviews} ulasan)</span></div>
-                            <div class="meta supplier-distance">📍 ± ${s.distance} km dari Anda</div>
+                            <div class="meta supplier-distance">${s.isMarketplaceListing ? escapeHtml(s.location) : `📍 ± ${s.distance} km dari Anda`}</div>
                             <span class="verified-pill ${s.verified ? "" : "unverified"}">
-                                ✓ ${s.verified ? "Profil terverifikasi (simulasi)" : "Belum diverifikasi"}
+                                ✓ ${s.isMarketplaceListing ? (s.verified ? "Profil terverifikasi" : "Supplier") : (s.verified ? "Profil terverifikasi (simulasi)" : "Belum diverifikasi")}
                             </span>
                         </div>
                     </div>
                     <div class="product-info">
-                        <div class="product-image">${s.image}</div>
+                        <div class="product-image">${s.imageUrl ? `<img src="${escapeHtml(s.imageUrl)}" alt="${escapeHtml(s.product)}">` : escapeHtml(s.image)}</div>
                         <div>
-                            <h3>${s.product}</h3>
+                            <h3>${escapeHtml(s.product)}</h3>
                             <strong>${rupiah(s.price)} <small>/${s.unit}</small></strong>
                             <p>MOQ: ${s.moq} ${s.unit}</p>
                         </div>
@@ -1837,26 +1795,26 @@ function renderSuppliers() {
                         </div>
                     </div>
                     <div class="supplier-action">
-                        <button class="${globalIndex === 0 ? "primary-button" : "outline-button"}" onclick="showSupplierDetail(${s.id})">
+                        <button class="${globalIndex === 0 ? "primary-button" : "outline-button"}" onclick="showSupplierDetail(${inlineId(s.id)})">
                             ${globalIndex === 0 ? "Lihat Detail" : "Pilih Supplier"} →
                         </button>
                         <div class="action-buttons">
-                            <button class="chat-button" onclick="startChatWithSupplier(${s.id})" title="Chat dengan supplier" aria-label="Chat dengan supplier">
+                            <button class="chat-button" onclick="startChatWithSupplier(${inlineId(s.id)})" title="Chat dengan supplier" aria-label="Chat dengan supplier">
                                 <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.5 7.5L3 21l1.8-5.5A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg>
                             </button>
-                            <button class="map-button" onclick="viewSupplierOnMapById(${s.id})" title="Lihat di peta" aria-label="Lihat supplier di peta">
+                            <button class="map-button" onclick="viewSupplierOnMapById(${inlineId(s.id)})" title="Lihat di peta" aria-label="Lihat supplier di peta">
                                 <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15m6-12v15"/></svg>
                             </button>
-                            <button class="favorite-button ${isFav ? "active" : ""}" onclick="toggleFavorite(${s.id})" title="${isFav ? "Hapus dari favorit" : "Tambah ke favorit"}" aria-label="${isFav ? "Hapus dari favorit" : "Tambah ke favorit"}">
+                            <button class="favorite-button ${isFav ? "active" : ""}" onclick="toggleFavorite(${inlineId(s.id)})" title="${isFav ? "Hapus dari favorit" : "Tambah ke favorit"}" aria-label="${isFav ? "Hapus dari favorit" : "Tambah ke favorit"}">
                                 <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" fill="${isFav ? "currentColor" : "none"}"><path d="M20.8 8.7c0 5.2-8.8 11-8.8 11s-8.8-5.8-8.8-11A4.7 4.7 0 0 1 12 6.1a4.7 4.7 0 0 1 8.8 2.6Z"/></svg>
                             </button>
-                            <button class="compare-button ${isCompared ? "active" : ""}" onclick="toggleCompare(${s.id})" title="${isCompared ? "Hapus dari perbandingan" : "Bandingkan"}" aria-label="${isCompared ? "Hapus dari perbandingan" : "Bandingkan"}">
+                            <button class="compare-button ${isCompared ? "active" : ""}" onclick="toggleCompare(${inlineId(s.id)})" title="${isCompared ? "Hapus dari perbandingan" : "Bandingkan"}" aria-label="${isCompared ? "Hapus dari perbandingan" : "Bandingkan"}">
                                 <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18m-7 0h14M5 7h14M5 7l-3 6h6L5 7Zm14 0-3 6h6l-3-6Z"/></svg>
                             </button>
-                            <button class="review-button" onclick="openReviewModal(${s.id})" title="Tulis review" aria-label="Tulis ulasan">
+                            <button class="review-button" onclick="openReviewModal(${inlineId(s.id)})" title="Tulis review" aria-label="Tulis ulasan">
                                 <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z"/></svg>
                             </button>
-                            <button class="share-button" onclick="shareSupplier(${s.id})" title="Bagikan" aria-label="Bagikan supplier">
+                            <button class="share-button" onclick="shareSupplier(${inlineId(s.id)})" title="Bagikan" aria-label="Bagikan supplier">
                                 <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.4m-6.6 7.4 6.6 4.4"/></svg>
                             </button>
                         </div>
@@ -1889,12 +1847,15 @@ function renderCatalog() {
         }
         
         catalogGrid.innerHTML = suppliers.map(s => `
-            <button class="catalog-card" onclick="searchProduct('${s.product}')">
-                <span>${s.image}</span>
-                <b>${s.product}</b>
-                <small>${s.category} · mulai ${rupiah(s.price)}/${s.unit}</small>
+            <button class="catalog-card" type="button" data-product="${escapeHtml(s.product)}">
+                <span>${s.imageUrl ? `<img src="${escapeHtml(s.imageUrl)}" alt="">` : escapeHtml(s.image)}</span>
+                <b>${escapeHtml(s.product)}</b>
+                <small>${escapeHtml(s.category)} · mulai ${rupiah(s.price)}/${escapeHtml(s.unit)}</small>
             </button>
         `).join("");
+        catalogGrid.querySelectorAll(".catalog-card").forEach(card => {
+            card.addEventListener("click", () => searchProduct(card.dataset.product));
+        });
     } catch (error) {
         console.error("Error rendering catalog:", error);
         handleError(error, "renderCatalog");
@@ -2003,35 +1964,51 @@ function submitRFQ() {
 }
 
 // Chat functions
-function startChatWithSupplier(supplierId) {
+async function startChatWithSupplier(supplierId) {
     try {
         const supplier = suppliers.find(s => s.id === supplierId);
         if (!supplier) return;
-        
-        const supplierIdStr = `supplier-${supplierId}`;
-        let conversation = state.conversations.find(c => 
-            c.participants.some(p => p.id === supplierIdStr)
-        );
-        
-        if (!conversation) {
-            conversation = {
-                id: `conv-${Date.now()}`,
-                participants: [
-                    currentUser,
-                    { id: supplierIdStr, name: supplier.name, avatar: supplier.image, online: true }
-                ],
-                messages: [],
-                lastMessage: null,
-                unreadCount: 0
-            };
-            state.conversations.unshift(conversation);
+        if (!currentUser.id) {
+            openAuthModal();
+            return;
         }
-        
-        selectConversation(conversation);
-        navigateTo("chat");
+        if (!supabaseClient || !supplier.isMarketplaceListing) {
+            showToast("Chat tersedia untuk supplier yang sudah terdaftar di SupplyLink.", "info");
+            return;
+        }
+        if (currentUser.role !== "buyer") {
+            showToast("Akun supplier dapat membalas percakapan yang masuk.", "info");
+            return;
+        }
+        if (supplier.supplierId === currentUser.id) {
+            showToast("Anda tidak dapat memulai chat dengan akun sendiri.", "error");
+            return;
+        }
+
+        let { data: conversation, error } = await supabaseClient
+            .from("conversations")
+            .select("id,buyer_id,supplier_id")
+            .eq("buyer_id", currentUser.id)
+            .eq("supplier_id", supplier.supplierId)
+            .maybeSingle();
+        if (error) throw error;
+
+        if (!conversation) {
+            const result = await supabaseClient
+                .from("conversations")
+                .insert({ buyer_id: currentUser.id, supplier_id: supplier.supplierId })
+                .select("id,buyer_id,supplier_id")
+                .single();
+            if (result.error) throw result.error;
+            conversation = result.data;
+        }
+
+        await navigateTo("chat");
+        const selected = state.conversations.find(item => item.id === conversation.id);
+        if (selected) selectConversation(selected);
     } catch (error) {
         console.error("Error starting chat with supplier:", error);
-        handleError(error, "startChatWithSupplier");
+        showToast(error.message || "Gagal memulai percakapan.", "error");
     }
 }
 
@@ -2043,10 +2020,93 @@ function selectConversation(conversation) {
         conversation.unreadCount = 0;
         state.showChatList = false;
         renderChat();
+        if (supabaseClient && currentUser.id) {
+            loadSupabaseMessages(conversation).catch(error => {
+                console.error("Could not load messages:", error);
+                showToast(error.message || "Gagal memuat pesan.", "error");
+            });
+            subscribeToConversation(conversation);
+        }
     } catch (error) {
         console.error("Error selecting conversation:", error);
         handleError(error, "selectConversation");
     }
+}
+
+async function loadSupabaseConversations() {
+    if (!supabaseClient || !currentUser.id) return;
+    const { data, error } = await supabaseClient
+        .from("conversations")
+        .select("id,buyer_id,supplier_id,buyer:profiles!conversations_buyer_id_fkey(id,display_name,business_name),supplier:profiles!conversations_supplier_id_fkey(id,display_name,business_name)")
+        .order("created_at", { ascending: false });
+    if (error) throw error;
+
+    state.conversations = await Promise.all((data || []).map(async row => {
+        const other = row.buyer_id === currentUser.id ? row.supplier : row.buyer;
+        const { data: latestMessages, error: latestError } = await supabaseClient
+            .from("messages")
+            .select("content,created_at")
+            .eq("conversation_id", row.id)
+            .order("created_at", { ascending: false })
+            .limit(1);
+        if (latestError) throw latestError;
+        const latest = latestMessages?.[0];
+        return {
+            id: row.id,
+            participants: [
+                currentUser,
+                { id: other.id, name: other.business_name || other.display_name || "Pengguna", avatar: "👤", online: false }
+            ],
+            messages: [],
+            lastMessage: latest ? { content: latest.content, timestamp: new Date(latest.created_at) } : null,
+            unreadCount: 0
+        };
+    }));
+
+    if (state.activeConversation) {
+        state.activeConversation = state.conversations.find(item => item.id === state.activeConversation.id) || null;
+        if (state.activeConversation) await loadSupabaseMessages(state.activeConversation);
+    }
+    if (state.activePage === "chat") renderChat();
+}
+
+async function loadSupabaseMessages(conversation) {
+    const { data, error } = await supabaseClient
+        .from("messages")
+        .select("id,sender_id,content,created_at")
+        .eq("conversation_id", conversation.id)
+        .order("created_at", { ascending: true });
+    if (error) throw error;
+    conversation.messages = data.map(row => ({
+        id: row.id,
+        senderId: row.sender_id,
+        content: row.content,
+        timestamp: new Date(row.created_at),
+        type: "text",
+        status: "delivered"
+    }));
+    conversation.lastMessage = conversation.messages.length
+        ? { content: conversation.messages.at(-1).content, timestamp: conversation.messages.at(-1).timestamp }
+        : null;
+    if (state.activeConversation?.id === conversation.id) updateMessages();
+    updateConversationList();
+}
+
+async function subscribeToConversation(conversation) {
+    if (activeMessageChannel) await supabaseClient.removeChannel(activeMessageChannel);
+    activeMessageChannel = supabaseClient
+        .channel(`messages:${conversation.id}`)
+        .on("postgres_changes", {
+            event: "INSERT",
+            schema: "public",
+            table: "messages",
+            filter: `conversation_id=eq.${conversation.id}`
+        }, () => {
+            loadSupabaseMessages(conversation).catch(error => {
+                console.error("Realtime message refresh failed:", error);
+            });
+        })
+        .subscribe();
 }
 
 function updateConversationList() {
@@ -2081,13 +2141,13 @@ function updateConversationList() {
                     <div class="conversation-avatar">${otherUser?.avatar || "👤"}</div>
                     <div class="conversation-info">
                         <div class="conversation-header">
-                            <h4>${otherUser?.name}</h4>
+                            <h4>${escapeHtml(otherUser?.name)}</h4>
                             <span class="conversation-time">
                                 ${conv.lastMessage ? new Date(conv.lastMessage.timestamp).toLocaleTimeString("id-ID", {hour: "2-digit", minute: "2-digit"}) : ""}
                             </span>
                         </div>
                         <p class="conversation-preview">
-                            ${conv.lastMessage?.content || "Belum ada pesan"}
+                            ${escapeHtml(conv.lastMessage?.content || "Belum ada pesan")}
                         </p>
                         ${hasUnread ? `<span class="unread-badge">${conv.unreadCount}</span>` : ''}
                     </div>
@@ -2108,6 +2168,22 @@ function renderChat() {
             return;
         }
         
+        if (!currentUser.id) {
+            chatConversations.innerHTML = '<div class="no-conversations"><p>Masuk untuk melihat pesan Anda.</p></div>';
+            const chatWindow = document.getElementById("chatWindow");
+            if (chatWindow) {
+                chatWindow.innerHTML = `
+                    <div class="chat-window-empty">
+                        <div class="empty-chat-icon">💬</div>
+                        <h3>Chat antar-pengguna</h3>
+                        <p>Masuk ke SupplyLink untuk memulai atau membalas percakapan.</p>
+                        <button class="primary-button" onclick="openAuthModal()">Masuk / Daftar</button>
+                    </div>
+                `;
+            }
+            return;
+        }
+
         const filteredConversations = state.conversations.filter(conv => {
             const otherUser = conv.participants.find(p => p.id !== currentUser.id);
             return otherUser?.name.toLowerCase().includes(state.chatSearchQuery.toLowerCase()) ||
@@ -2130,14 +2206,14 @@ function renderChat() {
                         </div>
                         <div class="conversation-info">
                             <div class="conversation-header">
-                                <h4>${otherUser?.name}</h4>
+                                <h4>${escapeHtml(otherUser?.name)}</h4>
                                 <span class="conversation-time">
                                     ${conv.lastMessage ? new Date(conv.lastMessage.timestamp).toLocaleTimeString("id-ID", {hour: "2-digit", minute: "2-digit"}) : ""}
                                 </span>
                             </div>
                             <div class="conversation-preview">
                                 <p class="${hasUnread ? "unread" : ""}">
-                                    ${conv.lastMessage?.content || "Belum ada pesan"}
+                                    ${escapeHtml(conv.lastMessage?.content || "Belum ada pesan")}
                                 </p>
                                 ${hasUnread ? `<span class="unread-badge">${conv.unreadCount}</span>` : ''}
                             </div>
@@ -2174,7 +2250,7 @@ function renderChat() {
                 <div class="chat-header-info">
                     <div class="chat-avatar">${otherUser?.avatar || "👤"}</div>
                     <div class="chat-header-details">
-                        <h3>${otherUser?.name}</h3>
+                        <h3>${escapeHtml(otherUser?.name)}</h3>
                         <span class="chat-status ${otherUser?.online ? "" : "offline"}">
                             ${otherUser?.online ? "Online" : "Offline"}
                         </span>
@@ -2188,9 +2264,6 @@ function renderChat() {
             </div>
             <div class="chat-messages" id="chatMessages">
                 ${renderMessages(conversation)}
-            </div>
-            <div id="typingIndicator" style="display:none; padding: 8px 15px; font-size: 12px; color: #65758a; font-style: italic;">
-                Sedang mengetik...
             </div>
             <div class="chat-input-area">
                 <div class="chat-input-wrapper">
@@ -2226,17 +2299,6 @@ function renderChat() {
                     this.style.height = "auto";
                     this.style.height = Math.min(this.scrollHeight, 120) + "px";
                     
-                    // Send typing indicator
-                    if (this.value.trim()) {
-                        sendTypingIndicator(true);
-                    } else {
-                        sendTypingIndicator(false);
-                    }
-                });
-                
-                // Stop typing indicator on blur
-                messageInput.addEventListener("blur", function() {
-                    sendTypingIndicator(false);
                 });
                 
                 // Focus on input
@@ -2282,9 +2344,9 @@ function renderMessages(conversation) {
                 ${!isOwn ? '<div class="message-avatar">👤</div>' : ''}
                 <div class="message-content">
                     <div class="message-bubble">
-                        ${msg.type === "text" ? `<p>${msg.content}</p>` : ''}
-                        ${msg.type === "image" ? `<div class="message-image"><img src="${msg.content}" alt="Attachment"></div>` : ''}
-                        ${msg.type === "file" ? `<div class="message-file">📎 <span>${msg.fileName}</span></div>` : ''}
+                        ${msg.type === "text" ? `<p>${escapeHtml(msg.content)}</p>` : ''}
+                        ${msg.type === "image" ? `<div class="message-image"><img src="${escapeHtml(msg.content)}" alt="Attachment"></div>` : ''}
+                        ${msg.type === "file" ? `<div class="message-file">📎 <span>${escapeHtml(msg.fileName)}</span></div>` : ''}
                     </div>
                     <div class="message-meta">
                         <span class="message-time">
@@ -2332,106 +2394,44 @@ function updateMessages() {
     }
 }
 
-function sendMessage() {
+async function sendMessage() {
+    const input = document.getElementById("messageInput");
+    const conversation = state.activeConversation;
+    const message = input?.value.trim();
+    if (!input) return;
+    if (!currentUser.id) {
+        openAuthModal();
+        return;
+    }
+    if (!supabaseClient) {
+        showToast("Koneksi Supabase belum tersedia.", "error");
+        return;
+    }
+    if (!conversation) {
+        showToast("Pilih percakapan terlebih dahulu.", "error");
+        return;
+    }
+    if (!message) {
+        showToast("Pesan tidak boleh kosong", "error");
+        return;
+    }
+
+    const sendButton = document.getElementById("sendBtn");
+    if (sendButton) sendButton.disabled = true;
     try {
-        const input = document.getElementById("messageInput");
-        if (!input) {
-            console.error("Message input not found");
-            showToast("Input pesan tidak ditemukan", "error");
-            return;
-        }
-        
-        const message = input.value.trim();
-        
-        if (!message) {
-            showToast("Pesan tidak boleh kosong", "error");
-            return;
-        }
-        
-        if (!state.activeConversation) {
-            showToast("Pilih percakapan terlebih dahulu", "error");
-            return;
-        }
-        
-        // Ensure conversation has messages array
-        if (!state.activeConversation.messages) {
-            state.activeConversation.messages = [];
-        }
-        
-        const newMessage = {
-            id: `msg-${Date.now()}`,
-            senderId: currentUser.id,
-            content: message,
-            timestamp: new Date(),
-            type: "text",
-            status: "sent"
-        };
-        
-        // Add message to conversation
-        state.activeConversation.messages.push(newMessage);
-        state.activeConversation.lastMessage = {
-            content: message,
-            timestamp: new Date()
-        };
-        
-        // Clear input and update messages only (preserve focus)
+        const { error } = await supabaseClient.from("messages").insert({
+            conversation_id: conversation.id,
+            sender_id: currentUser.id,
+            content: message
+        });
+        if (error) throw error;
         input.value = "";
         input.style.height = "auto";
-        updateMessages();
-        
-        // Send via Socket.io if connected
-        if (socket && isSocketConnected) {
-            const otherUser = state.activeConversation.participants.find(p => p.id !== currentUser.id);
-            if (otherUser) {
-                socket.emit('send_message', {
-                    receiverId: otherUser.id,
-                    message: message,
-                    conversationId: state.activeConversation.id,
-                    messageType: 'text'
-                });
-            }
-        } else {
-            // Fallback: simulate reply if socket not connected
-            console.log('Socket not connected, using fallback');
-            setTimeout(() => {
-                try {
-                    const conversation = state.conversations.find(c => c.id === state.activeConversation?.id);
-                    if (!conversation) return;
-                    
-                    const otherUser = conversation.participants.find(p => p.id !== currentUser.id);
-                    if (!otherUser) return;
-                    
-                    const supplierReply = {
-                        id: `msg-${Date.now()}-reply`,
-                        senderId: otherUser.id,
-                        content: "Terima kasih atas pesannya! Kami akan segera merespons.",
-                        timestamp: new Date(),
-                        type: "text",
-                        status: "delivered"
-                    };
-                    
-                    conversation.messages.push(supplierReply);
-                    conversation.lastMessage = {
-                        content: supplierReply.content,
-                        timestamp: new Date()
-                    };
-                    
-                    if (conversation.id !== state.activeConversation?.id) {
-                        conversation.unreadCount = (conversation.unreadCount || 0) + 1;
-                    }
-                    
-                    updateMessages();
-                    updateConversationList();
-                    
-                } catch (error) {
-                    console.error("Error in fallback reply:", error);
-                }
-            }, 2000);
-        }
-        
     } catch (error) {
-        console.error("Error sending message:", error);
-        handleError(error, "sendMessage");
+        console.error("Supabase message send failed:", error);
+        showToast(error.message || "Pesan gagal dikirim.", "error");
+    } finally {
+        if (sendButton) sendButton.disabled = false;
     }
 }
 
@@ -3197,70 +3197,72 @@ function viewSupplierOnMapById(supplierId) {
 }
 
 // Supplier Registration Functions
-function submitSupplierRegistration(event) {
+async function submitSupplierRegistration(event) {
     event.preventDefault();
-    
     try {
         const form = document.getElementById('supplierForm');
         if (!form) return;
-        
-        // Get form data
-        const supplierData = {
-            name: document.getElementById('supplierName').value.trim(),
-            type: document.getElementById('supplierType').value,
-            product: document.getElementById('supplierProduct').value.trim(),
-            category: document.getElementById('supplierCategory').value,
-            price: parseInt(document.getElementById('supplierPrice').value),
-            unit: document.getElementById('supplierUnit').value,
-            moq: parseInt(document.getElementById('supplierMoq').value),
-            shipping: parseInt(document.getElementById('supplierShipping').value) || 0,
-            description: document.getElementById('supplierDescription').value.trim(),
-            location: document.getElementById('supplierLocation').value.trim(),
-            phone: document.getElementById('supplierPhone').value.trim(),
-            email: document.getElementById('supplierEmail').value.trim(),
-            lat: supplierSelectedLocation ? supplierSelectedLocation.lat : null,
-            lng: supplierSelectedLocation ? supplierSelectedLocation.lng : null,
-            rating: 0,
-            reviews: 0,
-            distance: 0,
-            verified: false,
-            delivery: '3-5 hari',
-            image: '🏪'
-        };
-        
-        // Validate required fields
-        if (!supplierData.name || !supplierData.type || !supplierData.product || 
-            !supplierData.category || !supplierData.price || !supplierData.unit || 
-            !supplierData.moq || !supplierData.location || !supplierData.phone || !supplierData.email) {
-            showToast('Mohon lengkapi semua field yang wajib diisi', 'error');
+        if (!currentUser.id || !supabaseClient) {
+            openAuthModal();
             return;
         }
-        
-        // Add to suppliers array (in real app, this would be sent to server)
-        const newSupplier = {
-            id: suppliers.length + 1,
-            ...supplierData
+        if (!supabaseConfigured()) throw new Error("Konfigurasi Supabase belum tersedia.");
+
+        const file = document.getElementById("supplierImage").files[0];
+        const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+        if (!file || !allowedTypes.includes(file.type) || file.size > 5 * 1024 * 1024) {
+            showToast("Pilih foto JPEG, PNG, atau WebP dengan ukuran maksimal 5 MB.", "error");
+            return;
+        }
+
+        const company = document.getElementById("supplierName").value.trim();
+        const product = {
+            supplier_id: currentUser.id,
+            name: document.getElementById("supplierProduct").value.trim(),
+            category: document.getElementById("supplierCategory").value,
+            price: Number(document.getElementById("supplierPrice").value),
+            unit: document.getElementById("supplierUnit").value,
+            minimum_order: Number(document.getElementById("supplierMoq").value),
+            shipping_cost: Number(document.getElementById("supplierShipping").value) || 0,
+            description: document.getElementById("supplierDescription").value.trim(),
+            location: document.getElementById("supplierLocation").value.trim()
         };
-        
-        suppliers.push(newSupplier);
-        
-        // Save to localStorage for persistence
-        localStorage.setItem('suppliers', JSON.stringify(suppliers));
-        
-        // Show success message
-        showToast('Pendaftaran supplier berhasil! Supplier Anda akan segera diverifikasi.', 'success');
-        
-        // Reset form
+        const extension = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
+        const imagePath = `${currentUser.id}/${crypto.randomUUID()}.${extension}`;
+        const submitButton = form.querySelector('button[type="submit"]');
+        submitButton.disabled = true;
+
+        const profileResult = await supabaseClient.from("profiles").update({
+            business_name: company,
+            role: "supplier"
+        }).eq("id", currentUser.id);
+        if (profileResult.error) throw profileResult.error;
+        currentUser.role = "supplier";
+
+        const uploadResult = await supabaseClient.storage
+            .from("supplylink-product-images")
+            .upload(imagePath, file, { contentType: file.type, upsert: false });
+        if (uploadResult.error) throw uploadResult.error;
+
+        const productResult = await supabaseClient.from("products").insert({
+            ...product,
+            image_path: imagePath,
+            status: "pending"
+        });
+        if (productResult.error) {
+            const cleanup = await supabaseClient.storage.from("supplylink-product-images").remove([imagePath]);
+            if (cleanup.error) console.error("Could not remove unreferenced product image:", cleanup.error);
+            throw productResult.error;
+        }
+
         form.reset();
-        
-        // Navigate to recommendations page
-        setTimeout(() => {
-            navigateTo('recommendations');
-        }, 2000);
-        
+        showToast("Produk dikirim untuk ditinjau admin. Produk akan tampil setelah disetujui.", "success");
     } catch (error) {
-        console.error('Error submitting supplier registration:', error);
-        showToast('Gagal mendaftar supplier. Coba lagi.', 'error');
+        console.error("Error submitting supplier listing:", error);
+        showToast(error.message || "Gagal mengirim produk.", "error");
+    } finally {
+        const button = document.querySelector('#supplierForm button[type="submit"]');
+        if (button) button.disabled = false;
     }
 }
 
@@ -3745,6 +3747,9 @@ function initEventListeners() {
         if (supplierForm) {
             supplierForm.addEventListener("submit", submitSupplierRegistration);
         }
+
+        const authForm = document.getElementById("authForm");
+        if (authForm) authForm.addEventListener("submit", submitAuthForm);
         
         // Chat search
         const chatSearch = document.getElementById("chatSearch");
@@ -3832,12 +3837,6 @@ function init() {
         }
         
         try {
-            initSocket();
-        } catch (error) {
-            console.error("Error initializing socket:", error);
-        }
-        
-        try {
             initNotifications();
         } catch (error) {
             console.error("Error initializing notifications:", error);
@@ -3854,6 +3853,12 @@ function init() {
         } catch (error) {
             console.error("Error initializing event listeners:", error);
         }
+
+        updateAuthUI();
+        initSupabase().catch(error => {
+            console.error("Supabase initialization failed:", error);
+            showToast("Supabase belum siap. Jalankan schema.sql dari panduan setup terlebih dahulu.", "error");
+        });
         
         try {
             updateNotificationBadge();

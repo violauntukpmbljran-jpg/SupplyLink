@@ -102,6 +102,7 @@
                 <button class="install-app-btn" id="installAppBtn" type="button" aria-label="Pasang SupplyLink" title="Pasang SupplyLink" hidden>
                     <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 17v4h14v-4"/></svg>
                 </button>
+                <button class="auth-button" id="authButton" type="button" onclick="openAuthModal()">Masuk / Daftar</button>
                 <button class="avatar" onclick="navigateTo('profile')">V</button>
             </header>
 
@@ -282,7 +283,7 @@
                         <h2>Bergabung sebagai Supplier</h2>
                         <p>Tampilkan produk Anda kepada lebih banyak pelanggan UMKM di SupplyLink.</p>
                         
-                        <form id="supplierForm" onsubmit="submitSupplierRegistration(event)">
+                        <form id="supplierForm">
                             <div class="form-group">
                                 <label for="supplierName">Nama Perusahaan/Usaha *</label>
                                 <input type="text" id="supplierName" required placeholder="Contoh: PT Sari Rasa Bahari">
@@ -303,6 +304,11 @@
                             <div class="form-group">
                                 <label for="supplierProduct">Produk Utama *</label>
                                 <input type="text" id="supplierProduct" required placeholder="Contoh: Tepung Terigu Premium">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="supplierImage">Foto Produk * (JPEG, PNG, atau WebP; maks. 5 MB)</label>
+                                <input type="file" id="supplierImage" accept="image/jpeg,image/png,image/webp" required>
                             </div>
                             
                             <div class="form-group">
@@ -357,18 +363,8 @@
                                 </div>
                             </div>
                             
-                            <div class="form-group">
-                                <label for="supplierPhone">Nomor Telepon *</label>
-                                <input type="tel" id="supplierPhone" required placeholder="Contoh: 08123456789">
-                            </div>
-                            
-                            <div class="form-group">
-                                <label for="supplierEmail">Email *</label>
-                                <input type="email" id="supplierEmail" required placeholder="Contoh: supplier@example.com">
-                            </div>
-                            
                             <div class="form-actions">
-                                <button type="submit" class="primary-button">Daftar sebagai Supplier →</button>
+                                <button type="submit" class="primary-button">Kirim Produk untuk Ditinjau →</button>
                             </div>
                             
                             <p class="disclaimer">Dengan mendaftar, Anda setuju dengan syarat dan ketentuan SupplyLink.</p>
@@ -440,8 +436,43 @@
     <div id="reviewModal" style="display:none"></div>
     <div id="compareModal" style="display:none"></div>
     <div id="settingsModal" style="display:none"></div>
+    <div class="auth-modal-backdrop" id="authModal" style="display:none" onclick="closeAuthModal()">
+        <section class="auth-modal" onclick="event.stopPropagation()">
+            <button class="modal-close" type="button" onclick="closeAuthModal()" aria-label="Tutup">✕</button>
+            <h2 id="authTitle">Masuk ke SupplyLink</h2>
+            <p id="authDescription">Gunakan akun Anda untuk menghubungi supplier dan mengelola produk.</p>
+            <form id="authForm">
+                <div class="form-group" id="authNameGroup" hidden>
+                    <label for="authName">Nama lengkap</label>
+                    <input type="text" id="authName" autocomplete="name">
+                </div>
+                <div class="form-group" id="authBusinessGroup" hidden>
+                    <label for="authBusiness">Nama usaha</label>
+                    <input type="text" id="authBusiness" autocomplete="organization">
+                </div>
+                <div class="form-group" id="authRoleGroup" hidden>
+                    <label for="authRole">Jenis akun</label>
+                    <select id="authRole">
+                        <option value="buyer">Pembeli</option>
+                        <option value="supplier">Supplier</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="authEmail">Email</label>
+                    <input type="email" id="authEmail" required autocomplete="email">
+                </div>
+                <div class="form-group">
+                    <label for="authPassword">Kata sandi</label>
+                    <input type="password" id="authPassword" required minlength="8" autocomplete="current-password">
+                </div>
+                <button class="primary-button" id="authSubmit" type="submit">Masuk</button>
+            </form>
+            <button class="auth-switch" id="authSwitch" type="button" onclick="toggleAuthMode()">Belum punya akun? Daftar</button>
+        </section>
+    </div>
 
-    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase/config.js"></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="app.js"></script>
 </body>

@@ -1,0 +1,45 @@
+# Menyiapkan Supabase untuk SupplyLink
+
+Supabase akan menyediakan akun pengguna, data produk bersama, chat realtime, dan penyimpanan foto. GitHub Pages tetap menyajikan frontend; Supabase menjadi layanan backend yang diakses frontend.
+
+## 1. Proyek Supabase
+
+Proyek Anda sudah dikenali dari dashboard URL, dengan Project URL `https://huytzkpodvcfyfopabjv.supabase.co`. `supabase/config.js` sudah menggunakan URL dan publishable key yang Anda berikan. Database password tidak diperlukan untuk langkah di bawah dan jangan dibagikan.
+
+## 2. Buat database dan storage
+
+1. Di Supabase, buka **SQL Editor → New query**.
+2. Salin seluruh isi [`supabase/schema.sql`](supabase/schema.sql), jalankan, dan pastikan query selesai tanpa error.
+3. Skrip membuat tabel profil, produk, percakapan, pesan, bucket privat foto produk (JPEG/PNG/WebP, maksimal 5 MB), serta Row Level Security.
+4. Produk supplier selalu berstatus `pending`. Hanya produk berstatus `approved` yang dapat dilihat publik. Gambar pending hanya bisa diakses pemilik dan admin.
+5. Setelah berhasil, kembali ke percakapan ini dan beri tahu saya agar kita dapat lanjut memeriksa koneksi aplikasi.
+
+## 3. Siapkan admin moderator
+
+1. Daftarkan akun admin melalui Supabase Authentication.
+2. Dari SQL Editor, berikan klaim admin kepada akun itu (ganti alamat email):
+
+   ```sql
+   update auth.users
+   set raw_app_meta_data =
+       coalesce(raw_app_meta_data, '{}'::jsonb) || '{"role":"admin"}'::jsonb
+   where email = 'admin@example.com';
+   ```
+
+3. Setelah perubahan klaim, logout lalu login kembali agar token diperbarui. Admin dapat menyetujui produk dengan mengubah `products.status` menjadi `approved`, atau menolaknya dengan `rejected`.
+
+## 4. Konfigurasi frontend
+
+`supabase/config.js` sudah diisi dengan Project URL dan publishable key yang diberikan untuk proyek SupplyLink. Nilai ini memang ditujukan untuk frontend; **jangan pernah** memasukkan `service_role` key ke file frontend.
+
+Fitur akun, upload, katalog bersama, dan chat akan aktif setelah schema SQL selesai dijalankan. Jangan kirim database password atau `service_role` key.
+
+Di **Authentication → URL Configuration**, isi Site URL dan Redirect URLs dengan `https://violauntukpmbljran-jpg.github.io/SupplyLink/` agar tautan verifikasi email kembali ke aplikasi.
+
+## 5. Cara menggunakan fitur
+
+- Pembeli dan supplier membuat akun dengan email dan password.
+- Supplier membuka **Supplier**, melengkapi detail, lalu mengunggah foto produk.
+- Produk berstatus pending sampai admin mengubah statusnya menjadi approved.
+- Pembeli yang masuk dapat memulai chat dari kartu produk yang sudah disetujui; pesan disimpan dan diperbarui realtime.
+

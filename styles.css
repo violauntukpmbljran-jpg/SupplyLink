@@ -25,6 +25,18 @@ button {
     cursor: pointer;
 }
 
+.ui-icon {
+    display: block;
+    width: 18px;
+    height: 18px;
+    flex: 0 0 auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
 .app-shell {
     min-height: 100vh;
     display: flex;
@@ -67,6 +79,11 @@ button {
     font-size: 24px;
 }
 
+.brand-mark .ui-icon {
+    width: 22px;
+    height: 22px;
+}
+
 .close-menu, .mobile-menu {
     display: none;
 }
@@ -79,16 +96,31 @@ button {
 .nav-item {
     display: flex;
     align-items: center;
-    gap: 13px;
+    gap: 10px;
     border: 0;
     background: transparent;
     color: #34465e;
     text-align: left;
-    padding: 14px 15px;
+    padding: 13px 12px;
     border-radius: 12px;
     font-weight: 600;
-    font-size: 14px;
+    font-size: 13px;
     transition: all 0.2s;
+}
+
+.nav-item-icon {
+    width: 20px;
+    height: 20px;
+    flex: 0 0 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.nav-item > span {
+    line-height: 1.35;
 }
 
 .nav-item.active {
@@ -114,7 +146,7 @@ button {
 }
 
 .supplier-promo strong {
-    font: 800 15px Manrope;
+    font: 800 15px Manrope, 'DM Sans', sans-serif;
     display: block;
     margin-bottom: 8px;
 }
@@ -155,8 +187,12 @@ button {
     margin-top: 10px;
 }
 
-.help-card span:first-child {
-    font-size: 20px;
+.help-card .help-icon {
+    display: grid;
+    width: 24px;
+    flex: 0 0 24px;
+    place-items: center;
+    color: #087a45;
 }
 
 .help-card span:nth-child(2) {
@@ -222,6 +258,22 @@ button {
     font-size: 14px;
 }
 
+.global-search > span {
+    display: grid;
+    width: 20px;
+    flex: 0 0 20px;
+    place-items: center;
+    color: #718096;
+}
+
+.location-select > span:first-child {
+    display: grid;
+    width: 18px;
+    flex: 0 0 18px;
+    place-items: center;
+    color: #087a45;
+}
+
 .location-select {
     height: 46px;
     width: 225px;
@@ -251,12 +303,17 @@ button {
 }
 
 .notification-bell {
+    display: grid;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
     border: 0;
     background: transparent;
     color: #142b49;
     position: relative;
-    padding: 8px;
-    border-radius: 50%;
+    padding: 0;
+    place-items: center;
+    border-radius: 12px;
     cursor: pointer;
     font-size: 20px;
     transition: background 0.2s;
@@ -268,8 +325,8 @@ button {
 
 .notification-badge {
     position: absolute;
-    top: 2px;
-    right: 2px;
+    top: 0;
+    right: 0;
     background: #e34c4c;
     color: #fff;
     border-radius: 50%;
@@ -304,7 +361,7 @@ button {
 }
 
 .notification-header h3 {
-    font: 800 16px Manrope;
+    font: 800 16px Manrope, 'DM Sans', sans-serif;
     margin: 0;
     color: #142b49;
 }
@@ -433,6 +490,22 @@ button {
     font-size: 14px;
 }
 
+.install-app-btn {
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+    display: grid;
+    place-items: center;
+    border: 1px solid #dce8df;
+    border-radius: 11px;
+    background: #e8f6ec;
+    color: #087a45;
+}
+
+.install-app-btn[hidden] {
+    display: none;
+}
+
 /* Content */
 .content {
     max-width: 1500px;
@@ -455,7 +528,7 @@ button {
 }
 
 .page-heading h1 {
-    font: 800 29px Manrope;
+    font: 800 29px Manrope, 'DM Sans', sans-serif;
     margin: 7px 0 5px;
     color: #142b49;
 }
@@ -492,7 +565,7 @@ button {
 }
 
 .welcome-panel h2 {
-    font: 800 27px Manrope;
+    font: 800 27px Manrope, 'DM Sans', sans-serif;
     max-width: 500px;
     margin: 10px 0;
 }
@@ -519,7 +592,7 @@ button {
 }
 
 .simple-panel h2 {
-    font: 800 20px Manrope;
+    font: 800 20px Manrope, 'DM Sans', sans-serif;
     margin-top: 0;
 }
 
@@ -588,7 +661,7 @@ button {
 }
 
 .banner-copy h2 {
-    font: 800 19px Manrope;
+    font: 800 19px Manrope, 'DM Sans', sans-serif;
     margin: 0 0 5px;
 }
 
@@ -610,6 +683,18 @@ button {
     gap: 9px;
     align-items: center;
     color: #087a45;
+}
+
+.criteria .criteria-icon {
+    display: grid;
+    width: 20px;
+    flex: 0 0 20px;
+    place-items: center;
+}
+
+.criteria-icon .ui-icon {
+    width: 18px;
+    height: 18px;
 }
 
 .criteria span {
@@ -642,7 +727,7 @@ button {
 }
 
 .toolbar-title h2 {
-    font: 800 18px Manrope;
+    font: 800 18px Manrope, 'DM Sans', sans-serif;
     margin: 0;
 }
 
@@ -667,6 +752,21 @@ button {
     padding: 0 10px;
     color: #637287;
     font-size: 11px;
+}
+
+.category-control > span,
+.sort-control > span {
+    display: grid;
+    width: 16px;
+    flex: 0 0 16px;
+    place-items: center;
+    color: #087a45;
+}
+
+.category-control .ui-icon,
+.sort-control .ui-icon {
+    width: 16px;
+    height: 16px;
 }
 
 .quantity-control input {
@@ -724,6 +824,13 @@ button {
     align-items: center;
 }
 
+.recommend-label .ui-icon {
+    width: 14px;
+    height: 14px;
+    fill: currentColor;
+    stroke: none;
+}
+
 .supplier-info {
     display: flex;
     gap: 13px;
@@ -744,7 +851,7 @@ button {
 }
 
 .supplier-name h3, .product-info h3 {
-    font: 800 14px Manrope;
+    font: 800 14px Manrope, 'DM Sans', sans-serif;
     margin: 0 0 5px;
     display: flex;
     align-items: center;
@@ -822,7 +929,7 @@ button {
 .product-info strong {
     display: block;
     color: #087a45;
-    font: 800 20px Manrope;
+    font: 800 20px Manrope, 'DM Sans', sans-serif;
     margin: 5px 0;
 }
 
@@ -857,7 +964,7 @@ button {
 }
 
 .total-box b {
-    font: 800 20px Manrope;
+    font: 800 20px Manrope, 'DM Sans', sans-serif;
     color: #087a45;
 }
 
@@ -887,6 +994,41 @@ button {
     display: flex;
     gap: 8px;
     justify-content: flex-end;
+}
+
+.action-icon {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.action-buttons .chat-button,
+.action-buttons .map-button,
+.action-buttons .favorite-button,
+.action-buttons .compare-button,
+.action-buttons .review-button,
+.action-buttons .share-button {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    max-width: 44px;
+    flex: 0 0 44px;
+    place-items: center;
+    padding: 0;
+    border-radius: 11px;
+}
+
+.action-buttons .favorite-button.active {
+    color: #dc3545;
+}
+
+.action-buttons .favorite-button.active .action-icon {
+    fill: currentColor;
 }
 
 .primary-button, .outline-button {
@@ -961,7 +1103,7 @@ button {
 }
 
 .tip-box b {
-    font: 800 13px Manrope;
+    font: 800 13px Manrope, 'DM Sans', sans-serif;
 }
 
 .tip-box p {
@@ -1070,7 +1212,7 @@ button {
 }
 
 .detail-modal h2 {
-    font: 800 22px Manrope;
+    font: 800 22px Manrope, 'DM Sans', sans-serif;
     margin: 7px 0;
 }
 
@@ -1114,7 +1256,7 @@ button {
 }
 
 .modal-total b {
-    font: 800 20px Manrope;
+    font: 800 20px Manrope, 'DM Sans', sans-serif;
     color: #087a45;
 }
 
@@ -1171,7 +1313,7 @@ button {
 }
 
 .chat-list-header h2 {
-    font: 800 18px Manrope;
+    font: 800 18px Manrope, 'DM Sans', sans-serif;
     margin: 0;
     color: #142b49;
 }
@@ -1352,7 +1494,7 @@ button {
 }
 
 .chat-window-empty h3 {
-    font: 800 18px Manrope;
+    font: 800 18px Manrope, 'DM Sans', sans-serif;
     color: #142b49;
     margin: 0 0 8px;
 }
@@ -1675,7 +1817,7 @@ button {
 }
 
 /* Responsive */
-@media (max-width: 1150px) {
+@media (max-width: 1280px) {
     .supplier-card {
         grid-template-columns: 1fr 1fr;
         gap: 15px;
@@ -1693,6 +1835,20 @@ button {
     }
     .supplier-info {
         align-items: flex-start;
+    }
+}
+
+@media (min-width: 761px) and (max-width: 1100px) {
+    .toolbar {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .filters {
+        width: 100%;
+        flex-wrap: wrap;
+        justify-content: flex-start;
     }
 }
 
@@ -1727,11 +1883,14 @@ button {
     }
     .topbar {
         height: 68px;
-        padding: 0 14px;
-        gap: 10px;
+        padding: 0 10px;
+        gap: 8px;
     }
     .mobile-menu {
         display: grid;
+        width: 34px;
+        height: 36px;
+        flex: 0 0 34px;
         place-items: center;
         border: 0;
         background: transparent;
@@ -1746,18 +1905,40 @@ button {
         font-size: 11px;
     }
     .location-select {
-        width: 44px;
+        width: 40px;
+        flex: 0 0 40px;
         justify-content: center;
         padding: 0;
     }
     .location-select input {
         display: none;
     }
+    .location-select > span:first-child {
+        display: none;
+    }
     .location-select span:last-child {
         display: none;
     }
-    .notification {
+    .location-select .map-picker-btn {
+        width: 36px;
+        height: 36px;
+        flex: 0 0 36px;
+    }
+    .location-select .map-picker-map-icon {
         display: none;
+    }
+    .location-select .map-picker-pin-icon {
+        display: block;
+        width: 18px;
+        height: 18px;
+    }
+    .notification-bell,
+    .dark-mode-btn,
+    .install-app-btn {
+        width: 36px;
+        height: 36px;
+        flex-basis: 36px;
+        border-radius: 10px;
     }
     .avatar {
         width: 33px;
@@ -1805,7 +1986,9 @@ button {
     }
     .filters {
         width: 100%;
-        justify-content: space-between;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        gap: 8px;
     }
     .supplier-card, .supplier-card.top-recommendation {
         grid-template-columns: 1fr;
@@ -1814,6 +1997,29 @@ button {
     }
     .supplier-info {
         padding-top: 4px;
+    }
+    .supplier-name {
+        display: grid;
+        flex: 1;
+        min-width: 0;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        column-gap: 8px;
+    }
+    .supplier-name h3,
+    .supplier-name p,
+    .supplier-name .verified-pill {
+        grid-column: 1 / -1;
+    }
+    .supplier-name .verified-pill {
+        justify-self: start;
+    }
+    .supplier-name .meta {
+        margin: 0;
+    }
+    .supplier-name .supplier-distance {
+        justify-self: end;
+        white-space: nowrap;
     }
     .supplier-name h3 {
         font-size: 13px;
@@ -1825,6 +2031,27 @@ button {
     .product-image {
         width: 62px;
         height: 62px;
+    }
+    .product-info > div:last-child {
+        display: grid;
+        flex: 1;
+        min-width: 0;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: baseline;
+        gap: 4px 8px;
+    }
+    .product-info h3 {
+        grid-column: 1 / -1;
+        margin-bottom: 0;
+    }
+    .product-info strong {
+        margin: 0;
+        font-size: 18px;
+        white-space: nowrap;
+    }
+    .product-info p {
+        justify-self: end;
+        white-space: nowrap;
     }
     .cost-info {
         border-top: 1px solid #edf0f4;
@@ -1903,6 +2130,18 @@ button {
     }
 }
 
+@media (max-width: 360px) {
+    .notification-container {
+        display: none;
+    }
+
+    .supplier-name .supplier-rating,
+    .supplier-name .supplier-distance {
+        grid-column: 1 / -1;
+        justify-self: start;
+    }
+}
+
 /* New Features CSS */
 
 /* Sort Control */
@@ -1938,6 +2177,11 @@ button {
     font-size: 11px;
     font-weight: 600;
     color: #637287;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    white-space: nowrap;
     cursor: pointer;
     transition: all 0.2s;
 }
@@ -1958,6 +2202,11 @@ button {
     font-size: 11px;
     font-weight: 600;
     color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    white-space: nowrap;
     cursor: pointer;
     transition: all 0.2s;
 }
@@ -2115,13 +2364,17 @@ button {
 
 /* Dark Mode Button */
 .dark-mode-btn {
+    display: grid;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
     border: 0;
     background: transparent;
     color: #142b49;
-    padding: 8px;
-    border-radius: 50%;
+    padding: 0;
+    place-items: center;
+    border-radius: 12px;
     cursor: pointer;
-    font-size: 20px;
     transition: background 0.2s;
 }
 
@@ -2214,6 +2467,12 @@ body.dark-mode .notification-bell:hover {
 
 body.dark-mode .avatar {
     background: #334155;
+}
+
+body.dark-mode .install-app-btn {
+    background: #173c2b;
+    border-color: #315a43;
+    color: #86efac;
 }
 
 body.dark-mode .content {
@@ -2518,6 +2777,24 @@ body.dark-mode .map-button {
 body.dark-mode .map-button:hover {
     background: #334155;
     border-color: #087a45;
+}
+
+body.dark-mode .compare-button,
+body.dark-mode .review-button,
+body.dark-mode .share-button {
+    background: #1e293b;
+    border-color: #334155;
+    color: #e2e8f0;
+}
+
+body.dark-mode .compare-button.active {
+    background: #173c2b;
+    border-color: #22c55e;
+    color: #22c55e;
+}
+
+body.dark-mode .help-card .help-icon {
+    color: #22c55e;
 }
 
 body.dark-mode .tip-box {
@@ -3065,7 +3342,7 @@ body.dark-mode .modal-close:hover {
 }
 
 .profile-info h2 {
-    font: 800 24px Manrope;
+    font: 800 24px Manrope, 'DM Sans', sans-serif;
     margin: 0 0 5px;
     color: #142b49;
 }
@@ -3129,7 +3406,7 @@ body.dark-mode .modal-close:hover {
 }
 
 .profile-bio h3 {
-    font: 800 16px Manrope;
+    font: 800 16px Manrope, 'DM Sans', sans-serif;
     margin: 0 0 10px;
     color: #142b49;
 }
@@ -3156,7 +3433,7 @@ body.dark-mode .modal-close:hover {
 
 .stat-number {
     display: block;
-    font: 800 28px Manrope;
+    font: 800 28px Manrope, 'DM Sans', sans-serif;
     color: #087a45;
 }
 
@@ -3193,7 +3470,7 @@ body.dark-mode .modal-close:hover {
 }
 
 .modal-header h2 {
-    font: 800 22px Manrope;
+    font: 800 22px Manrope, 'DM Sans', sans-serif;
     margin: 0;
     color: #142b49;
 }
@@ -3342,6 +3619,13 @@ body.dark-mode .modal-close:hover {
     background: #06683a;
 }
 
+.filter-toggle-btn .ui-icon,
+.export-btn .ui-icon,
+.compare-toggle-btn .ui-icon {
+    width: 15px;
+    height: 15px;
+}
+
 /* Review Modal */
 .review-modal {
     background: #fff;
@@ -3369,7 +3653,7 @@ body.dark-mode .modal-close:hover {
 }
 
 .supplier-info-mini h3 {
-    font: 800 16px Manrope;
+    font: 800 16px Manrope, 'DM Sans', sans-serif;
     margin: 0 0 4px;
     color: #142b49;
 }
@@ -3475,7 +3759,7 @@ body.dark-mode .modal-close:hover {
 }
 
 .settings-section h3 {
-    font: 800 16px Manrope;
+    font: 800 16px Manrope, 'DM Sans', sans-serif;
     margin: 0 0 15px;
     color: #142b49;
 }
@@ -3525,7 +3809,7 @@ body.dark-mode .modal-close:hover {
 }
 
 .order-header h3 {
-    font: 800 16px Manrope;
+    font: 800 16px Manrope, 'DM Sans', sans-serif;
     margin: 0 0 4px;
     color: #142b49;
 }
@@ -4118,12 +4402,25 @@ body.dark-mode .pagination-btn.active {
 /* Responsive for action buttons */
 @media(max-width: 760px) {
     .action-buttons {
-        flex-direction: column;
+        display: grid;
+        width: 100%;
+        grid-template-columns: repeat(6, minmax(36px, 44px));
+        justify-content: space-between;
+        gap: 4px;
     }
     
-    .action-buttons button {
-        max-width: none;
+    .action-buttons .chat-button,
+    .action-buttons .map-button,
+    .action-buttons .favorite-button,
+    .action-buttons .compare-button,
+    .action-buttons .review-button,
+    .action-buttons .share-button {
         width: 100%;
+        height: auto;
+        min-width: 0;
+        max-width: 44px;
+        flex: initial;
+        aspect-ratio: 1;
     }
     
     .supplier-action {
@@ -4147,11 +4444,24 @@ body.dark-mode .pagination-btn.active {
 .map-picker-btn {
     border: 0;
     background: transparent;
+    display: grid;
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+    place-items: center;
     cursor: pointer;
-    padding: 4px 8px;
-    font-size: 16px;
-    border-radius: 4px;
+    padding: 0;
+    border-radius: 8px;
     transition: background 0.2s;
+}
+
+.map-picker-btn .ui-icon {
+    width: 16px;
+    height: 16px;
+}
+
+.map-picker-pin-icon {
+    display: none;
 }
 
 .map-picker-btn:hover {
@@ -4422,6 +4732,9 @@ body.dark-mode #mapLoading {
 }
 
 .location-input-group .map-picker-btn {
+    width: 48px;
+    height: 48px;
+    flex: 0 0 48px;
     padding: 12px;
     border: 1px solid #e8edf3;
     border-radius: 8px;
@@ -4429,6 +4742,11 @@ body.dark-mode #mapLoading {
     cursor: pointer;
     font-size: 18px;
     transition: all 0.2s;
+}
+
+.location-input-group .map-picker-btn .ui-icon {
+    width: 18px;
+    height: 18px;
 }
 
 .location-input-group .map-picker-btn:hover {

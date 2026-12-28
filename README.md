@@ -32,6 +32,8 @@ Website marketplace B2B untuk membantu UMKM mencari bahan baku makanan dan kemas
 ### 🎨 User Experience
 - ✅ Dark mode dengan persistensi
 - ✅ Desain responsif mobile & desktop
+- ✅ Dapat dipasang sebagai aplikasi di browser yang mendukung PWA
+- ✅ App shell dapat dibuka kembali saat offline setelah kunjungan pertama
 - ✅ Loading states dan skeleton screens
 - ✅ Error handling yang baik
 - ✅ Export data ke CSV
@@ -65,11 +67,9 @@ SupplyLink/
 
 ## 🚀 Cara Menjalankan
 
-### Opsi 1: Buka Langsung (Paling Mudah)
-1. Buka file `index.html` di browser
-2. Selesai!
+Jalankan lewat server lokal agar service worker dan fitur PWA aktif. Membuka `index.html` langsung (`file://`) hanya menjalankan halaman tanpa fitur instalasi atau offline.
 
-### Opsi 2: Local Server
+### Local Server
 ```bash
 # Python
 python -m http.server 8000
@@ -84,6 +84,16 @@ php -S localhost:8000
 ### Opsi 3: XAMPP
 1. Copy folder ke `C:\xampp\htdocs\`
 2. Akses: `http://localhost/SupplyLink/`
+
+## 📲 Memasang SupplyLink sebagai Aplikasi
+
+SupplyLink dapat dipasang dari koneksi HTTPS (termasuk GitHub Pages) atau `localhost`:
+
+- **Desktop Chrome/Edge**: pilih tombol pasang di bilah atas saat tersedia, atau gunakan opsi instalasi pada menu browser.
+- **Android**: buka situs di Chrome, lalu pilih **Install app** atau **Tambahkan ke layar utama**.
+- **iPhone/iPad**: buka situs di Safari, ketuk **Bagikan**, lalu pilih **Add to Home Screen**.
+
+Setelah halaman berhasil dibuka sekali saat online, halaman dan aset inti dapat dibuka kembali saat offline. Fitur yang membutuhkan server, peta, atau internet tetap memerlukan koneksi. Data lokal browser seperti preferensi dan perubahan prototipe tidak otomatis tersinkron antarperangkat.
 
 ## 🌐 Deploy ke GitHub Pages
 

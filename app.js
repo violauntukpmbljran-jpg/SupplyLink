@@ -1804,14 +1804,14 @@ function renderSuppliers() {
             
             return `
                 <article class="supplier-card ${globalIndex === 0 ? "top-recommendation" : ""}">
-                    ${globalIndex === 0 ? '<div class="recommend-label">⭐ REKOMENDASI UTAMA</div>' : ''}
+                    ${globalIndex === 0 ? '<div class="recommend-label"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z"/></svg> REKOMENDASI UTAMA</div>' : ''}
                     <div class="supplier-info">
                         <div class="supplier-logo">${s.image}</div>
                         <div class="supplier-name">
                             <h3>${s.name} ${s.verified ? '<span class="verified">✓</span>' : ''}</h3>
                             <p>${s.type}</p>
-                            <div class="meta"><span class="rating">⭐ ${s.rating} (${s.reviews} ulasan)</span></div>
-                            <div class="meta">📍 ± ${s.distance} km dari Anda</div>
+                            <div class="meta supplier-rating"><span class="rating">⭐ ${s.rating} (${s.reviews} ulasan)</span></div>
+                            <div class="meta supplier-distance">📍 ± ${s.distance} km dari Anda</div>
                             <span class="verified-pill ${s.verified ? "" : "unverified"}">
                                 ✓ ${s.verified ? "Profil terverifikasi (simulasi)" : "Belum diverifikasi"}
                             </span>
@@ -1841,23 +1841,23 @@ function renderSuppliers() {
                             ${globalIndex === 0 ? "Lihat Detail" : "Pilih Supplier"} →
                         </button>
                         <div class="action-buttons">
-                            <button class="chat-button" onclick="startChatWithSupplier(${s.id})" title="Chat dengan supplier">
-                                💬
+                            <button class="chat-button" onclick="startChatWithSupplier(${s.id})" title="Chat dengan supplier" aria-label="Chat dengan supplier">
+                                <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.5 7.5L3 21l1.8-5.5A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg>
                             </button>
-                            <button class="map-button" onclick="viewSupplierOnMapById(${s.id})" title="Lihat di peta">
-                                🗺️
+                            <button class="map-button" onclick="viewSupplierOnMapById(${s.id})" title="Lihat di peta" aria-label="Lihat supplier di peta">
+                                <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15m6-12v15"/></svg>
                             </button>
-                            <button class="favorite-button ${isFav ? "active" : ""}" onclick="toggleFavorite(${s.id})" title="${isFav ? "Hapus dari favorit" : "Tambah ke favorit"}">
-                                ${isFav ? "❤️" : "🤍"}
+                            <button class="favorite-button ${isFav ? "active" : ""}" onclick="toggleFavorite(${s.id})" title="${isFav ? "Hapus dari favorit" : "Tambah ke favorit"}" aria-label="${isFav ? "Hapus dari favorit" : "Tambah ke favorit"}">
+                                <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" fill="${isFav ? "currentColor" : "none"}"><path d="M20.8 8.7c0 5.2-8.8 11-8.8 11s-8.8-5.8-8.8-11A4.7 4.7 0 0 1 12 6.1a4.7 4.7 0 0 1 8.8 2.6Z"/></svg>
                             </button>
-                            <button class="compare-button ${isCompared ? "active" : ""}" onclick="toggleCompare(${s.id})" title="${isCompared ? "Hapus dari perbandingan" : "Bandingkan"}">
-                                ⚖️
+                            <button class="compare-button ${isCompared ? "active" : ""}" onclick="toggleCompare(${s.id})" title="${isCompared ? "Hapus dari perbandingan" : "Bandingkan"}" aria-label="${isCompared ? "Hapus dari perbandingan" : "Bandingkan"}">
+                                <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18m-7 0h14M5 7h14M5 7l-3 6h6L5 7Zm14 0-3 6h6l-3-6Z"/></svg>
                             </button>
-                            <button class="review-button" onclick="openReviewModal(${s.id})" title="Tulis review">
-                                ⭐
+                            <button class="review-button" onclick="openReviewModal(${s.id})" title="Tulis review" aria-label="Tulis ulasan">
+                                <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z"/></svg>
                             </button>
-                            <button class="share-button" onclick="shareSupplier(${s.id})" title="Bagikan">
-                                📤
+                            <button class="share-button" onclick="shareSupplier(${s.id})" title="Bagikan" aria-label="Bagikan supplier">
+                                <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.4m-6.6 7.4 6.6 4.4"/></svg>
                             </button>
                         </div>
                     </div>
@@ -3595,6 +3595,50 @@ function updateSort() {
     }
 }
 
+let deferredInstallPrompt = null;
+
+function initPwa() {
+    if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("./service-worker.js")
+            .catch(error => console.error("SupplyLink service worker registration failed:", error));
+    }
+
+    const installButton = document.getElementById("installAppBtn");
+    if (!installButton) return;
+
+    window.addEventListener("beforeinstallprompt", event => {
+        event.preventDefault();
+        deferredInstallPrompt = event;
+        installButton.hidden = false;
+    });
+
+    installButton.addEventListener("click", async () => {
+        if (!deferredInstallPrompt) return;
+
+        try {
+            await deferredInstallPrompt.prompt();
+            const { outcome } = await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+            installButton.hidden = true;
+
+            if (outcome === "accepted") {
+                showToast("SupplyLink berhasil dipasang.", "success");
+            }
+        } catch (error) {
+            console.error("SupplyLink installation prompt failed:", error);
+            deferredInstallPrompt = null;
+            installButton.hidden = true;
+            showToast("SupplyLink tidak dapat dipasang. Coba dari menu browser.", "error");
+        }
+    });
+
+    window.addEventListener("appinstalled", () => {
+        deferredInstallPrompt = null;
+        installButton.hidden = true;
+        showToast("SupplyLink sudah terpasang.", "success");
+    });
+}
+
 // Event listeners
 function initEventListeners() {
     try {
@@ -3603,7 +3647,7 @@ function initEventListeners() {
             if (item) {
                 item.addEventListener("click", () => {
                     navigateTo(item.dataset.page);
-                    toggleMobileMenu(); // Close mobile menu
+                    if (state.mobileMenu) toggleMobileMenu();
                 });
             }
         });
@@ -3741,6 +3785,8 @@ function initEventListeners() {
 // Initialize
 function init() {
     try {
+        initPwa();
+
         // Load settings from localStorage
         const savedSettings = localStorage.getItem("settings");
         if (savedSettings) {

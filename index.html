@@ -4,7 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#087a45">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <title>SupplyLink - Rekomendasi Supplier UMKM</title>
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -14,31 +19,33 @@
         <!-- Sidebar -->
         <aside class="sidebar" id="sidebar">
             <div class="brand">
-                <div class="brand-mark">📦</div>
+                <div class="brand-mark">
+                    <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-4 9 4-9 4-9-4Z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/></svg>
+                </div>
                 <span>Supply<span>Link</span></span>
                 <button class="close-menu" onclick="toggleMobileMenu()">✕</button>
             </div>
             <nav class="side-nav" id="sideNav">
                 <button class="nav-item active" data-page="home">
-                    <span>🏠</span><span>Beranda</span>
+                    <svg class="nav-item-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7"/><path d="M5 9v12h14V9M9 21v-7h6v7"/></svg><span>Beranda</span>
                 </button>
                 <button class="nav-item" data-page="catalog">
-                    <span>📋</span><span>Katalog</span>
+                    <svg class="nav-item-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v18H7.5A2.5 2.5 0 0 0 5 22z"/><path d="M5 4.5v15A2.5 2.5 0 0 1 7.5 17H20M9 7h7"/></svg><span>Katalog</span>
                 </button>
                 <button class="nav-item" data-page="recommendations">
-                    <span>🏆</span><span>Rekomendasi Supplier</span>
+                    <svg class="nav-item-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8v5a4 4 0 0 1-8 0V3ZM8 5H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4M12 12v5m-4 4h8m-4-4v4"/></svg><span>Rekomendasi Supplier</span>
                 </button>
                 <button class="nav-item" data-page="orders">
-                    <span>📦</span><span>Pesanan</span>
+                    <svg class="nav-item-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-4 9 4-9 4-9-4Z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/></svg><span>Pesanan</span>
                 </button>
                 <button class="nav-item" data-page="chat">
-                    <span>💬</span><span>Pesan</span>
+                    <svg class="nav-item-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.5 7.5L3 21l1.8-5.5A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg><span>Pesan</span>
                 </button>
                 <button class="nav-item" data-page="profile">
-                    <span>👤</span><span>Profil</span>
+                    <svg class="nav-item-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profil</span>
                 </button>
                 <button class="nav-item" data-page="supplier">
-                    <span>🏪</span><span>Supplier</span>
+                    <svg class="nav-item-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h18l-1.5-6h-15L3 10Z"/><path d="M5 10v11h14V10M9 21v-6h6v6"/><path d="M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></svg><span>Supplier</span>
                 </button>
             </nav>
             <div class="supplier-promo">
@@ -50,7 +57,7 @@
                 </button>
             </div>
             <button class="help-card" onclick="showToast('Hubungi: support@supplylink.id (kontak contoh)')">
-                <span>❓</span><span><b>Butuh Bantuan?</b><small>Hubungi kami</small></span><span>→</span>
+                <span class="help-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.3 1.7c-1 .9-1.9 1.2-1.9 2.8M12 17h.01"/></svg></span><span><b>Butuh Bantuan?</b><small>Hubungi kami</small></span><span>→</span>
             </button>
             <div class="sidebar-foot">SupplyLink Prototype · 2026</div>
         </aside>
@@ -60,20 +67,25 @@
         <!-- Main Area -->
         <main class="main-area">
             <header class="topbar">
-                <button class="mobile-menu" onclick="toggleMobileMenu()">☰</button>
+                <button class="mobile-menu" onclick="toggleMobileMenu()" aria-label="Buka menu">
+                    <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+                </button>
                 <div class="global-search">
-                    <span>🔍</span>
+                    <span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></span>
                     <input type="text" id="globalSearch" placeholder="Cari bahan baku atau kemasan...">
                 </div>
                 <label class="location-select">
-                    <span>📍</span>
+                    <span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
                     <input type="text" id="locationInput" value="Bandar Lampung" placeholder="Lokasi">
-                    <button class="map-picker-btn" onclick="openMapPicker()" title="Pilih di peta">🗺️</button>
+                    <button class="map-picker-btn" onclick="openMapPicker()" title="Pilih di peta" aria-label="Pilih lokasi di peta">
+                        <svg class="ui-icon map-picker-map-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15m6-12v15"/></svg>
+                        <svg class="ui-icon map-picker-pin-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                    </button>
                     <span>▼</span>
                 </label>
                 <div class="notification-container">
-                    <button class="notification-bell" onclick="toggleNotifications()">
-                        💬
+                    <button class="notification-bell" onclick="toggleNotifications()" aria-label="Buka notifikasi">
+                        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.5 7.5L3 21l1.8-5.5A8.5 8.5 0 1 1 21 11.5Z"/></svg>
                         <span class="notification-badge" id="notificationBadge" style="display:none">0</span>
                     </button>
                     <div class="notification-dropdown" id="notificationDropdown" style="display:none">
@@ -84,8 +96,11 @@
                         <div class="notification-list" id="notificationList"></div>
                     </div>
                 </div>
-                <button class="dark-mode-btn" onclick="toggleDarkMode()" title="Toggle Dark Mode">
-                    🌙
+                <button class="dark-mode-btn" onclick="toggleDarkMode()" title="Toggle Dark Mode" aria-label="Ganti tema">
+                    <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5a8.5 8.5 0 1 0 12 12Z"/></svg>
+                </button>
+                <button class="install-app-btn" id="installAppBtn" type="button" aria-label="Pasang SupplyLink" title="Pasang SupplyLink" hidden>
+                    <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 17v4h14v-4"/></svg>
                 </button>
                 <button class="avatar" onclick="navigateTo('profile')">V</button>
             </header>
@@ -122,8 +137,8 @@
                             <p>Diurutkan berdasarkan kombinasi estimasi total biaya dan jarak dari lokasi Anda.</p>
                         </div>
                         <div class="criteria">
-                            <div><span>📍</span><span><small>Lokasi Anda</small><b id="bannerLocation">Bandar Lampung</b></span></div>
-                            <div><span>📉</span><span><small>Kriteria utama</small><b>Harga + Jarak</b></span></div>
+                            <div><span class="criteria-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg></span><span><small>Lokasi Anda</small><b id="bannerLocation">Bandar Lampung</b></span></div>
+                            <div><span class="criteria-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="m8 14 4-4 3 3 5-7"/></svg></span><span><small>Kriteria utama</small><b>Harga + Jarak</b></span></div>
                         </div>
                     </section>
 
@@ -134,7 +149,7 @@
                                 <input type="number" id="quantityInput" min="1" value="100">
                             </label>
                             <label class="category-control">
-                                <span>⚙️</span>
+                                <span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/></svg></span>
                                 <select id="categorySelect">
                                     <option>Semua</option>
                                     <option>Bahan Baku</option>
@@ -142,7 +157,7 @@
                                 </select>
                             </label>
                             <label class="sort-control">
-                                <span>🔄</span>
+                                <span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 4 7l4 4M4 7h12a4 4 0 0 1 4 4v1M16 21l4-4-4-4m4 4H8a4 4 0 0 1-4-4v-1"/></svg></span>
                                 <select id="sortSelect">
                                     <option value="recommendation">Rekomendasi</option>
                                     <option value="price-asc">Harga: Rendah ke Tinggi</option>
@@ -153,13 +168,13 @@
                                 </select>
                             </label>
                             <button class="filter-toggle-btn" onclick="toggleFilterPanel()" title="Filter Lanjutan">
-                                🔍 Filter
+                                <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6.5 7.5v5L10.5 19v-6.5z"/></svg> Filter
                             </button>
                             <button class="export-btn" onclick="exportToCSV()" title="Export ke CSV">
-                                📥 Export
+                                <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 17v4h14v-4"/></svg> Export
                             </button>
                             <button class="compare-toggle-btn" id="compareToggleBtn" onclick="openCompareModal()" title="Bandingkan Supplier" style="display:none">
-                                ⚖️ Bandingkan (<span id="compareCount">0</span>)
+                                <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18m-7 0h14M5 7h14M5 7l-3 6h6L5 7Zm14 0-3 6h6l-3-6Z"/></svg> Bandingkan (<span id="compareCount">0</span>)
                             </button>
                         </div>
                     </div>

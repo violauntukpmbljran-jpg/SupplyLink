@@ -53,7 +53,8 @@ button {
     position: fixed;
     inset: 0 auto 0 0;
     z-index: 5;
-    overflow-y: auto;
+    max-height: 100vh;
+    overflow-y: auto !important;
 }
 
 .brand {

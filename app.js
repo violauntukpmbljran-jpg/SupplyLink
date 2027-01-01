@@ -127,11 +127,20 @@ async function applyAuthSession(session) {
         state.userProfile.name = currentUser.name;
         state.userProfile.businessName = profile?.business_name || "";
         state.userProfile.email = session.user.email || "";
-        if (state.activePage === "chat") await loadSupabaseConversations();
+        if (state.activePage === "chat") {
+            try {
+                await loadSupabaseConversations();
+            } catch (error) {
+                state.chatLoadError = getSupabaseErrorMessage(error);
+                renderChat();
+                throw error;
+            }
+        }
     } else {
         currentUser.name = "Pengunjung";
         state.conversations = [];
         state.activeConversation = null;
+        state.chatLoadError = "";
         if (activeMessageChannel) {
             await supabaseClient.removeChannel(activeMessageChannel);
             activeMessageChannel = null;
@@ -403,6 +412,7 @@ let state = {
     mobileMenu: false,
     conversations: [],
     activeConversation: null,
+    chatLoadError: "",
     chatSearchQuery: "",
     notifications: [],
     showChatList: true,
@@ -1769,6 +1779,10 @@ async function navigateTo(page) {
         
     } catch (error) {
         console.error("Error in navigateTo:", error);
+        if (page === "chat" && currentUser.id) {
+            state.chatLoadError = getSupabaseErrorMessage(error);
+            renderChat();
+        }
         handleError(error, "navigateTo");
     }
 }
@@ -2136,6 +2150,7 @@ function selectConversation(conversation) {
 
 async function loadSupabaseConversations() {
     if (!supabaseClient || !currentUser.id) return;
+    state.chatLoadError = "";
     const { data, error } = await supabaseClient
         .from("conversations")
         .select("id,buyer_id,supplier_id,buyer:profiles!conversations_buyer_id_fkey(id,display_name,business_name),supplier:profiles!conversations_supplier_id_fkey(id,display_name,business_name)")
@@ -2217,6 +2232,11 @@ function updateConversationList() {
             return;
         }
         
+        if (state.chatLoadError) {
+            renderChatLoadError();
+            return;
+        }
+
         const filteredConversations = state.conversations.filter(conv => {
             const otherUser = conv.participants.find(p => p.id !== currentUser.id);
             return otherUser?.name.toLowerCase().includes(state.chatSearchQuery.toLowerCase()) ||
@@ -2260,6 +2280,24 @@ function updateConversationList() {
     }
 }
 
+function renderChatLoadError() {
+    const chatConversations = document.getElementById("chatConversations");
+    const chatWindow = document.getElementById("chatWindow");
+    if (chatConversations) {
+        chatConversations.innerHTML = `<div class="no-conversations"><p>${escapeHtml(state.chatLoadError)}</p></div>`;
+    }
+    if (chatWindow) {
+        chatWindow.innerHTML = `
+            <div class="chat-window-empty">
+                <div class="empty-chat-icon">⚠️</div>
+                <h3>Obrolan belum dapat dimuat</h3>
+                <p>${escapeHtml(state.chatLoadError)}</p>
+                <button class="primary-button" onclick="navigateTo('chat')">Coba lagi</button>
+            </div>
+        `;
+    }
+}
+
 function renderChat() {
     try {
         // Render conversation list
@@ -2282,6 +2320,11 @@ function renderChat() {
                     </div>
                 `;
             }
+            return;
+        }
+
+        if (state.chatLoadError) {
+            renderChatLoadError();
             return;
         }
 
@@ -2334,11 +2377,16 @@ function renderChat() {
         const conversation = state.activeConversation;
         
         if (!conversation) {
+            const isSupplier = currentUser.role === "supplier";
             chatWindow.innerHTML = `
                 <div class="chat-window-empty">
                     <div class="empty-chat-icon">💬</div>
-                    <h3>Pilih percakapan</h3>
-                    <p>Pilih supplier dari daftar untuk memulai chat</p>
+                    <h3>${isSupplier ? "Belum ada pesan masuk" : "Belum ada percakapan"}</h3>
+                    <p>${isSupplier
+                        ? "Pembeli dapat memulai obrolan dari produk Anda setelah admin menyetujuinya."
+                        : "Buka rekomendasi supplier, lalu pilih tombol chat pada produk yang sudah disetujui admin."
+                    }</p>
+                    <button class="primary-button" onclick="navigateTo('${isSupplier ? "supplier" : "recommendations"}')">${isSupplier ? "Kelola produk" : "Jelajahi supplier"}</button>
                 </div>
             `;
             return;

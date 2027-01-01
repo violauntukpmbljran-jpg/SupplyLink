@@ -117,12 +117,7 @@ GET /api/online-users
 
 ## Frontend Integration
 
-Frontend sudah diupdate untuk menggunakan Socket.io:
-
-1. Socket.io client di-load dari CDN di `index.html`
-2. `app.js` memiliki fungsi `initSocket()` untuk koneksi
-3. `sendMessage()` menggunakan Socket.io untuk real-time messaging
-4. Typing indicator dan online status sudah diimplementasikan
+Server Socket.io/MySQL ini hanya prototipe lokal dan tidak digunakan oleh frontend GitHub Pages. Frontend publik SupplyLink memakai Supabase untuk akun, pesan, dan sinkronisasi realtime; ikuti [`../SUPABASE_SETUP.md`](../SUPABASE_SETUP.md) untuk setup database.
 
 ## Troubleshooting
 

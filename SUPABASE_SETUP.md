@@ -4,15 +4,16 @@ Supabase akan menyediakan akun pengguna, data produk bersama, chat realtime, dan
 
 ## 1. Proyek Supabase
 
-Proyek Anda sudah dikenali dari dashboard URL, dengan Project URL `https://huytzkpodvcfyfopabjv.supabase.co`. `supabase/config.js` sudah menggunakan URL dan publishable key yang Anda berikan. Database password tidak diperlukan untuk langkah di bawah dan jangan dibagikan.
+Proyek Anda sudah dikenali dari dashboard URL, dengan Project URL `https://huytzkpodvcfyfopabjv.supabase.co`. `config.js` sudah menggunakan URL dan publishable key yang Anda berikan. Database password tidak diperlukan untuk langkah di bawah dan jangan dibagikan.
 
 ## 2. Buat database dan storage
 
 1. Di Supabase, buka **SQL Editor → New query**.
-2. Salin seluruh isi [`supabase/schema.sql`](supabase/schema.sql), jalankan, dan pastikan query selesai tanpa error.
+2. Salin seluruh isi [`schema.sql`](schema.sql), jalankan, dan pastikan query selesai tanpa error.
 3. Skrip membuat tabel profil, produk, percakapan, pesan, bucket privat foto produk (JPEG/PNG/WebP, maksimal 5 MB), serta Row Level Security.
-4. Produk supplier selalu berstatus `pending`. Hanya produk berstatus `approved` yang dapat dilihat publik. Gambar pending hanya bisa diakses pemilik dan admin.
-5. Setelah berhasil, kembali ke percakapan ini dan beri tahu saya agar kita dapat lanjut memeriksa koneksi aplikasi.
+4. Produk supplier selalu berstatus `pending`. Hanya produk berstatus `approved` yang dapat dilihat publik. Gambar pending hanya bisa diakses pemilik dan admin. Persetujuan produk baru akan muncul di katalog tanpa pengunjung perlu memuat ulang halaman.
+5. Jika schema versi sebelumnya sudah pernah dijalankan, jalankan ulang schema terbaru ini untuk mengaktifkan pembaruan realtime katalog. Skrip dapat dijalankan ulang dengan aman.
+6. Setelah perubahan kode diterbitkan, muat ulang situs live agar service worker mengambil versi terbaru.
 
 ## 3. Siapkan admin moderator
 
@@ -30,7 +31,7 @@ Proyek Anda sudah dikenali dari dashboard URL, dengan Project URL `https://huytz
 
 ## 4. Konfigurasi frontend
 
-`supabase/config.js` sudah diisi dengan Project URL dan publishable key yang diberikan untuk proyek SupplyLink. Nilai ini memang ditujukan untuk frontend; **jangan pernah** memasukkan `service_role` key ke file frontend.
+`config.js` sudah diisi dengan Project URL dan publishable key yang diberikan untuk proyek SupplyLink. File inilah yang dimuat oleh situs live. Nilai publishable memang ditujukan untuk frontend; **jangan pernah** memasukkan `service_role` key ke file frontend.
 
 Fitur akun, upload, katalog bersama, dan chat akan aktif setelah schema SQL selesai dijalankan. Jangan kirim database password atau `service_role` key.
 

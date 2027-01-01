@@ -1,9 +1,9 @@
-const CACHE_NAME = "supplylink-shell-v2";
+const CACHE_NAME = "supplylink-shell-v3";
 const APP_SHELL_PATHS = [
     "index.html",
     "styles.css",
     "app.js",
-    "supabase/config.js",
+    "config.js",
     "manifest.webmanifest",
     "icons/icon.svg",
     "icons/icon-192.png",

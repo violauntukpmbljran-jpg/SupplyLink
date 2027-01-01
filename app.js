@@ -55,6 +55,8 @@ const currentUser = {
 let supabaseClient = null;
 let authMode = "sign-in";
 let activeMessageChannel = null;
+let marketplaceChannel = null;
+let marketplaceRefreshTimer = null;
 
 function escapeHtml(value) {
     return String(value ?? "").replace(/[&<>"']/g, character => ({
@@ -103,6 +105,7 @@ async function initSupabase() {
     });
 
     await loadApprovedProducts();
+    subscribeToMarketplace();
 }
 
 async function applyAuthSession(session) {
@@ -198,6 +201,26 @@ async function loadApprovedProducts() {
     suppliers.splice(0, suppliers.length, ...liveSuppliers);
     if (state.activePage === "recommendations") renderSuppliers();
     if (state.activePage === "catalog") renderCatalog();
+}
+
+function subscribeToMarketplace() {
+    if (!supabaseClient || marketplaceChannel) return;
+    marketplaceChannel = supabaseClient
+        .channel("supplylink-marketplace")
+        .on("postgres_changes", {
+            event: "*",
+            schema: "public",
+            table: "products"
+        }, () => {
+            window.clearTimeout(marketplaceRefreshTimer);
+            marketplaceRefreshTimer = window.setTimeout(() => {
+                loadApprovedProducts().catch(error => {
+                    console.error("Could not refresh approved products:", error);
+                    showToast("Katalog gagal diperbarui. Muat ulang halaman untuk mencoba lagi.", "error");
+                });
+            }, 250);
+        })
+        .subscribe();
 }
 
 function openAuthModal(mode = "sign-in") {

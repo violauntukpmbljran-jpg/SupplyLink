@@ -441,6 +441,7 @@
             <button class="modal-close" type="button" onclick="closeAuthModal()" aria-label="Tutup">✕</button>
             <h2 id="authTitle">Masuk ke SupplyLink</h2>
             <p id="authDescription">Gunakan akun Anda untuk menghubungi supplier dan mengelola produk.</p>
+            <p class="auth-status" id="authStatus" role="status" aria-live="polite" hidden></p>
             <form id="authForm">
                 <div class="form-group" id="authNameGroup" hidden>
                     <label for="authName">Nama lengkap</label>
@@ -468,6 +469,7 @@
                 <button class="primary-button" id="authSubmit" type="submit">Masuk</button>
             </form>
             <button class="auth-switch" id="authSwitch" type="button" onclick="toggleAuthMode()">Belum punya akun? Daftar</button>
+            <button class="auth-resend" id="authResend" type="button" onclick="resendSignupVerification()" hidden>Kirim ulang email verifikasi</button>
         </section>
     </div>
 

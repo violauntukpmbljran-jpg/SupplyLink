@@ -57,6 +57,7 @@ let authMode = "sign-in";
 let activeMessageChannel = null;
 let marketplaceChannel = null;
 let marketplaceRefreshTimer = null;
+let supabaseInitError = null;
 
 function escapeHtml(value) {
     return String(value ?? "").replace(/[&<>"']/g, character => ({
@@ -145,8 +146,9 @@ function updateAuthUI() {
     const avatar = document.querySelector(".topbar .avatar");
     if (button) {
         button.textContent = currentUser.id
-            ? `Keluar (${currentUser.email || "akun"})`
+            ? "Keluar"
             : "Masuk / Daftar";
+        button.classList.toggle("is-signed-in", Boolean(currentUser.id));
         button.onclick = currentUser.id ? signOutUser : openAuthModal;
         button.setAttribute("aria-label", currentUser.id ? "Keluar dari akun" : "Masuk atau daftar");
     }
@@ -224,10 +226,6 @@ function subscribeToMarketplace() {
 }
 
 function openAuthModal(mode = "sign-in") {
-    if (!supabaseConfigured()) {
-        showToast("Koneksi Supabase belum tersedia. Muat ulang halaman atau periksa konfigurasi.", "error");
-        return;
-    }
     if (currentUser.id) {
         signOutUser();
         return;
@@ -235,6 +233,8 @@ function openAuthModal(mode = "sign-in") {
     authMode = mode;
     const modal = document.getElementById("authModal");
     const isSignUp = authMode === "sign-up";
+    setAuthStatus("");
+    document.getElementById("authResend").hidden = true;
     document.getElementById("authTitle").textContent = isSignUp ? "Buat akun SupplyLink" : "Masuk ke SupplyLink";
     document.getElementById("authDescription").textContent = isSignUp
         ? "Daftar sebagai pembeli atau supplier untuk mulai menggunakan SupplyLink."
@@ -248,7 +248,35 @@ function openAuthModal(mode = "sign-in") {
     document.getElementById("authRoleGroup").hidden = !isSignUp;
     document.getElementById("authPassword").autocomplete = isSignUp ? "new-password" : "current-password";
     modal.style.display = "grid";
+    if (!supabaseConfigured()) {
+        setAuthStatus("Layanan autentikasi gagal dimuat. Periksa koneksi internet dan muat ulang halaman.", "error");
+    } else if (supabaseInitError) {
+        setAuthStatus(getSupabaseErrorMessage(supabaseInitError), "error");
+    }
     document.getElementById("authEmail").focus();
+}
+
+function getSupabaseErrorMessage(error) {
+    const message = error?.message || "";
+    if (/fetch|network|failed to fetch/i.test(message)) {
+        return "Tidak dapat menghubungi Supabase. Periksa koneksi internet dan Project URL.";
+    }
+    if (/relation .* does not exist|schema cache/i.test(message)) {
+        return "Tabel SupplyLink belum tersedia. Jalankan schema.sql di Supabase SQL Editor.";
+    }
+    if (/permission denied|row-level security|violates row-level/i.test(message)) {
+        return "Supabase menolak akses. Periksa kebijakan Row Level Security pada schema.sql.";
+    }
+    return message || "Supabase belum siap. Periksa konfigurasi proyek dan schema.sql.";
+}
+
+function setAuthStatus(message, type = "info") {
+    const status = document.getElementById("authStatus");
+    if (!status) return;
+    status.textContent = message;
+    status.hidden = !message;
+    status.classList.toggle("is-error", type === "error");
+    status.classList.toggle("is-success", type === "success");
 }
 
 function closeAuthModal() {
@@ -262,7 +290,7 @@ function toggleAuthMode() {
 async function submitAuthForm(event) {
     event.preventDefault();
     if (!supabaseClient) {
-        showToast("Koneksi Supabase belum tersedia.", "error");
+        setAuthStatus(getSupabaseErrorMessage(supabaseInitError));
         return;
     }
 
@@ -275,31 +303,81 @@ async function submitAuthForm(event) {
             const displayName = document.getElementById("authName").value.trim();
             const businessName = document.getElementById("authBusiness").value.trim();
             const role = document.getElementById("authRole").value;
+            if (!displayName || !businessName) {
+                setAuthStatus("Isi nama dan nama usaha sebelum membuat akun.", "error");
+                return;
+            }
+            const redirectUrl = new URL(window.location.pathname, window.location.origin).href;
             const { data, error } = await supabaseClient.auth.signUp({
                 email,
                 password,
-                options: { data: { display_name: displayName, business_name: businessName, role } }
+                options: {
+                    emailRedirectTo: redirectUrl,
+                    data: { display_name: displayName, business_name: businessName, role }
+                }
             });
             if (error) throw error;
+            if (Array.isArray(data.user?.identities) && data.user.identities.length === 0) {
+                setAuthStatus("Email ini sudah terdaftar. Ganti ke mode Masuk untuk melanjutkan.", "error");
+                return;
+            }
             if (!data.session) {
-                showToast("Pendaftaran berhasil. Periksa email untuk verifikasi sebelum masuk.", "success");
-                closeAuthModal();
+                document.getElementById("authForm").reset();
+                document.getElementById("authEmail").value = email;
+                setAuthStatus("Akun sudah dibuat. Buka tautan verifikasi yang dikirim ke email Anda, lalu masuk dengan kata sandi yang sama.", "success");
+                document.getElementById("authResend").hidden = false;
             } else {
                 showToast("Akun berhasil dibuat.", "success");
                 closeAuthModal();
+                document.getElementById("authForm").reset();
             }
         } else {
             const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
             if (error) throw error;
             showToast("Berhasil masuk.", "success");
             closeAuthModal();
+            document.getElementById("authForm").reset();
         }
-        document.getElementById("authForm").reset();
     } catch (error) {
         console.error("Supabase authentication failed:", error);
-        showToast(error.message || "Autentikasi gagal.", "error");
+        const message = error.message || "";
+        let explanation = getSupabaseErrorMessage(error);
+        if (/email not confirmed/i.test(message)) {
+            explanation = "Email belum diverifikasi. Buka tautan verifikasi yang dikirim Supabase, lalu coba masuk lagi.";
+        } else if (/invalid login credentials/i.test(message)) {
+            explanation = "Email atau kata sandi salah. Jika baru mendaftar, verifikasi email terlebih dahulu.";
+        } else if (/already registered|already been registered/i.test(message)) {
+            explanation = "Email ini sudah terdaftar. Ganti ke mode Masuk atau gunakan fitur lupa kata sandi di Supabase.";
+        } else if (/database error saving new user|error creating new user/i.test(message)) {
+            explanation = "Supabase menolak pendaftaran akun. Pastikan schema.sql sudah berhasil dijalankan di SQL Editor.";
+        }
+        setAuthStatus(explanation, "error");
     } finally {
         submitButton.disabled = false;
+    }
+}
+
+async function resendSignupVerification() {
+    const email = document.getElementById("authEmail").value.trim();
+    if (!email || !supabaseClient) {
+        setAuthStatus("Masukkan email akun Anda terlebih dahulu.", "error");
+        return;
+    }
+    const button = document.getElementById("authResend");
+    button.disabled = true;
+    try {
+        const { error } = await supabaseClient.auth.resend({
+            type: "signup",
+            email,
+            options: { emailRedirectTo: new URL(window.location.pathname, window.location.origin).href }
+        });
+        if (error) throw error;
+        setAuthStatus("Email verifikasi baru sudah diminta. Periksa juga folder spam.", "success");
+    } catch (error) {
+        console.error("Could not resend signup verification:", error);
+        setAuthStatus(getSupabaseErrorMessage(error), "error");
+    } finally {
+        button.disabled = false;
     }
 }
 
@@ -3879,8 +3957,9 @@ function init() {
 
         updateAuthUI();
         initSupabase().catch(error => {
+            supabaseInitError = error;
             console.error("Supabase initialization failed:", error);
-            showToast("Supabase belum siap. Jalankan schema.sql dari panduan setup terlebih dahulu.", "error");
+            showToast(getSupabaseErrorMessage(error), "error");
         });
         
         try {

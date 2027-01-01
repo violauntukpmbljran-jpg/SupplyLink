@@ -35,7 +35,7 @@ Proyek Anda sudah dikenali dari dashboard URL, dengan Project URL `https://huytz
 
 Fitur akun, upload, katalog bersama, dan chat akan aktif setelah schema SQL selesai dijalankan. Jangan kirim database password atau `service_role` key.
 
-Di **Authentication → URL Configuration**, isi Site URL dan Redirect URLs dengan `https://violauntukpmbljran-jpg.github.io/SupplyLink/` agar tautan verifikasi email kembali ke aplikasi.
+Di **Authentication → URL Configuration**, isi Site URL dan Redirect URLs dengan `https://violauntukpmbljran-jpg.github.io/SupplyLink/` agar tautan verifikasi email kembali ke aplikasi. Jika **Confirm email** aktif, akun baru baru bisa masuk setelah tautan diverifikasi. Bila email tidak sampai, periksa folder spam dan konfigurasi SMTP pada Authentication.
 
 ## 5. Cara menggunakan fitur
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = "supplylink-shell-v3";
+const CACHE_NAME = "supplylink-shell-v4";
 const APP_SHELL_PATHS = [
     "index.html",
     "styles.css",

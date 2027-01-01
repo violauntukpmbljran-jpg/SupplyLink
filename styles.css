@@ -1933,9 +1933,11 @@ button {
     .global-search {
         height: 41px;
         padding: 0 10px;
+        min-width: 0;
     }
     .global-search input {
         font-size: 11px;
+        min-width: 0;
     }
     .location-select {
         width: 40px;
@@ -2147,8 +2149,11 @@ button {
         max-width: 85%;
     }
     .notification-dropdown {
-        width: calc(100vw - 28px);
-        right: -14px;
+        position: fixed;
+        top: 76px;
+        left: 14px;
+        right: 14px;
+        width: auto;
     }
     .chat-button {
         padding: 10px 12px;
@@ -2166,7 +2171,13 @@ button {
 }
 
 @media (max-width: 360px) {
-    .notification-container {
+    .topbar {
+        gap: 4px;
+        padding: 0 6px;
+    }
+
+    .topbar .dark-mode-btn,
+    .install-app-btn {
         display: none;
     }
 
@@ -5249,12 +5260,21 @@ body.dark-mode .auth-modal .auth-status.is-error {
         min-width: 50px;
         height: 36px;
         padding: 0 5px;
+        font-size: 0;
+    }
+
+    .auth-button::after {
+        content: "Masuk";
         font-size: 11px;
     }
 
     .auth-button.is-signed-in {
         width: 52px;
         min-width: 52px;
+    }
+
+    .auth-button.is-signed-in::after {
+        content: "Keluar";
     }
 
     .auth-modal {

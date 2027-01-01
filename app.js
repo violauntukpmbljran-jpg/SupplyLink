@@ -73,6 +73,10 @@ function inlineId(value) {
     return typeof value === "number" ? String(value) : `'${String(value).replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`;
 }
 
+function getAuthRedirectUrl() {
+    return new URL("./", window.location.href).href;
+}
+
 function supabaseConfigured() {
     const config = window.SUPABASE_CONFIG;
     const key = config?.publishableKey;
@@ -91,7 +95,8 @@ async function initSupabase() {
 
     supabaseClient = window.supabase.createClient(
         window.SUPABASE_CONFIG.url,
-        window.SUPABASE_CONFIG.publishableKey
+        window.SUPABASE_CONFIG.publishableKey,
+        { auth: { flowType: "implicit", detectSessionInUrl: true } }
     );
 
     const { data: { session }, error } = await supabaseClient.auth.getSession();
@@ -267,6 +272,12 @@ function openAuthModal(mode = "sign-in") {
 
 function getSupabaseErrorMessage(error) {
     const message = error?.message || "";
+    if (/otp_expired|email link is invalid or has expired|token has expired/i.test(message)) {
+        return "Tautan verifikasi sudah kedaluwarsa atau sudah dipakai. Minta email verifikasi baru lalu buka tautan terbaru.";
+    }
+    if (/redirect.*(not allowed|allowlist)|invalid redirect url/i.test(message)) {
+        return "Alamat tujuan verifikasi belum diizinkan. Tambahkan URL SupplyLink di Supabase Authentication → URL Configuration.";
+    }
     if (/fetch|network|failed to fetch/i.test(message)) {
         return "Tidak dapat menghubungi Supabase. Periksa koneksi internet dan Project URL.";
     }
@@ -316,12 +327,11 @@ async function submitAuthForm(event) {
                 setAuthStatus("Isi nama dan nama usaha sebelum membuat akun.", "error");
                 return;
             }
-            const redirectUrl = new URL(window.location.pathname, window.location.origin).href;
             const { data, error } = await supabaseClient.auth.signUp({
                 email,
                 password,
                 options: {
-                    emailRedirectTo: redirectUrl,
+                    emailRedirectTo: getAuthRedirectUrl(),
                     data: { display_name: displayName, business_name: businessName, role }
                 }
             });
@@ -378,7 +388,7 @@ async function resendSignupVerification() {
         const { error } = await supabaseClient.auth.resend({
             type: "signup",
             email,
-            options: { emailRedirectTo: new URL(window.location.pathname, window.location.origin).href }
+            options: { emailRedirectTo: getAuthRedirectUrl() }
         });
         if (error) throw error;
         setAuthStatus("Email verifikasi baru sudah diminta. Periksa juga folder spam.", "success");
